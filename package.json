@@ -1,0 +1,16 @@
+{
+  "name": "jd-studio-285-visual-plugin-suite",
+  "version": "1.0.0",
+  "private": true,
+  "description": "JD Studio 285 Visual Plug-in Suite: interactieve 2D en 3D ontwerppreview voor 62 audio effecten.",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node build.mjs",
+    "lint": "node --check server.js && node --check build.mjs && node --check src/catalog.js && node --check src/scenes.js && node --check src/render.js && node --check src/app.js",
+    "test": "node tests/check-models.cjs"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
