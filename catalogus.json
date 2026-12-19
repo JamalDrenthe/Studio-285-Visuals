@@ -1,0 +1,2741 @@
+{
+  "groups": [
+    "Mixing & Dynamics",
+    "Vocal Processing",
+    "Creative & Modulation",
+    "Mastering",
+    "Analyse & Monitoring",
+    "AI Audio",
+    "Legacy"
+  ],
+  "effects": [
+    {
+      "id": "parametric-eq",
+      "index": 1,
+      "name": "Parametric EQ",
+      "model": "eq",
+      "description": "Bewerk drie banden op een logaritmische frequentieas. De lichte lijn is de som van de banden.",
+      "axis": [
+        "20 Hz",
+        "20 kHz",
+        "Gain"
+      ],
+      "group": "Mixing & Dynamics",
+      "controls": [
+        {
+          "label": "Laag",
+          "min": -18,
+          "max": 18,
+          "value": 4,
+          "unit": "dB",
+          "step": 1
+        },
+        {
+          "label": "Midden",
+          "min": -18,
+          "max": 18,
+          "value": -6,
+          "unit": "dB",
+          "step": 1
+        },
+        {
+          "label": "Hoog",
+          "min": -18,
+          "max": 18,
+          "value": 5,
+          "unit": "dB",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "dynamic-eq",
+      "index": 2,
+      "name": "Dynamic EQ",
+      "model": "eq-dyn",
+      "description": "Zie hoe de middenband alleen op pieken terugwijkt. Een tweede lijn toont de onbewerkte respons.",
+      "axis": [
+        "20 Hz",
+        "20 kHz",
+        "Dynamische gain"
+      ],
+      "group": "Mixing & Dynamics",
+      "controls": [
+        {
+          "label": "Frequentie",
+          "min": 100,
+          "max": 10000,
+          "value": 1800,
+          "unit": "Hz",
+          "step": 1
+        },
+        {
+          "label": "Drempel",
+          "min": -60,
+          "max": 0,
+          "value": -24,
+          "unit": "dB",
+          "step": 1
+        },
+        {
+          "label": "Bereik",
+          "min": 0,
+          "max": 18,
+          "value": 8,
+          "unit": "dB",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "compressor",
+      "index": 3,
+      "name": "Compressor",
+      "model": "compress",
+      "description": "De overdrachtscurve toont knikpunt en ratio; het zachte kniegebied reageert op de derde regelaar.",
+      "axis": [
+        "−60 dB in",
+        "0 dB in",
+        "Uitgangsniveau"
+      ],
+      "group": "Mixing & Dynamics",
+      "controls": [
+        {
+          "label": "Drempel",
+          "min": -60,
+          "max": 0,
+          "value": -20,
+          "unit": "dB",
+          "step": 1
+        },
+        {
+          "label": "Ratio",
+          "min": 1,
+          "max": 20,
+          "value": 4,
+          "unit": ":1",
+          "step": 1
+        },
+        {
+          "label": "Knee",
+          "min": 0,
+          "max": 24,
+          "value": 8,
+          "unit": "dB",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "multiband",
+      "index": 4,
+      "name": "Multiband",
+      "model": "bands",
+      "description": "Drie spectra laten zien welke frequentiezones tegelijk onder controle staan.",
+      "axis": [
+        "Laag",
+        "Hoog",
+        "Banddemping"
+      ],
+      "group": "Mixing & Dynamics",
+      "controls": [
+        {
+          "label": "Laag",
+          "min": 0,
+          "max": 100,
+          "value": 36,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Midden",
+          "min": 0,
+          "max": 100,
+          "value": 53,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Hoog",
+          "min": 0,
+          "max": 100,
+          "value": 26,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "gate",
+      "index": 5,
+      "name": "Gate",
+      "model": "gate",
+      "description": "De golfvorm zakt onder de drempel weg. De gestippelde lijn markeert het openingspunt.",
+      "axis": [
+        "Begin",
+        "Tijd",
+        "Amplitude"
+      ],
+      "group": "Mixing & Dynamics",
+      "controls": [
+        {
+          "label": "Drempel",
+          "min": -60,
+          "max": 0,
+          "value": -28,
+          "unit": "dB",
+          "step": 1
+        },
+        {
+          "label": "Hold",
+          "min": 0,
+          "max": 200,
+          "value": 42,
+          "unit": "ms",
+          "step": 1
+        },
+        {
+          "label": "Release",
+          "min": 5,
+          "max": 400,
+          "value": 100,
+          "unit": "ms",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "transient",
+      "index": 6,
+      "name": "Transient",
+      "model": "transient",
+      "description": "De snelle aanslag en langere sustain krijgen elk eigen vorm en accent.",
+      "axis": [
+        "Aanslag",
+        "Staart",
+        "Amplitude"
+      ],
+      "group": "Mixing & Dynamics",
+      "controls": [
+        {
+          "label": "Attack",
+          "min": -100,
+          "max": 100,
+          "value": 35,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Sustain",
+          "min": -100,
+          "max": 100,
+          "value": -20,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Mix",
+          "min": 0,
+          "max": 100,
+          "value": 82,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "saturator",
+      "index": 7,
+      "name": "Saturator",
+      "model": "tanh",
+      "description": "Een ronde overdrachtscurve laat zien hoe toenemende drive zachte harmonischen toevoegt.",
+      "axis": [
+        "Negatieve ingang",
+        "Positieve ingang",
+        "Uitgang"
+      ],
+      "group": "Mixing & Dynamics",
+      "controls": [
+        {
+          "label": "Drive",
+          "min": 0,
+          "max": 36,
+          "value": 14,
+          "unit": "dB",
+          "step": 1
+        },
+        {
+          "label": "Bias",
+          "min": -50,
+          "max": 50,
+          "value": 6,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Mix",
+          "min": 0,
+          "max": 100,
+          "value": 75,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "clipper",
+      "index": 8,
+      "name": "Clipper",
+      "model": "clip",
+      "description": "Een vlak plafond toont welke pieken worden afgeknipt. Vergelijk met de lineaire referentie.",
+      "axis": [
+        "Negatieve ingang",
+        "Positieve ingang",
+        "Uitgang"
+      ],
+      "group": "Mixing & Dynamics",
+      "controls": [
+        {
+          "label": "Drive",
+          "min": 0,
+          "max": 30,
+          "value": 12,
+          "unit": "dB",
+          "step": 1
+        },
+        {
+          "label": "Ceiling",
+          "min": -18,
+          "max": 0,
+          "value": -2,
+          "unit": "dB",
+          "step": 1
+        },
+        {
+          "label": "Softness",
+          "min": 0,
+          "max": 100,
+          "value": 28,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "stereo",
+      "index": 9,
+      "name": "Stereo",
+      "model": "stereo",
+      "description": "Een Mid/Side wolk wordt smaller, breder of verschuift uit het midden.",
+      "axis": [
+        "Links",
+        "Rechts",
+        "Mid / Side"
+      ],
+      "group": "Mixing & Dynamics",
+      "controls": [
+        {
+          "label": "Breedte",
+          "min": 0,
+          "max": 200,
+          "value": 125,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Balans",
+          "min": -100,
+          "max": 100,
+          "value": 0,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Focus",
+          "min": 0,
+          "max": 100,
+          "value": 52,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "channel-strip",
+      "index": 10,
+      "name": "Channel Strip",
+      "model": "chain",
+      "description": "Volg de volgorde van filter, EQ, dynamiek en uitgang in één signaalketen.",
+      "axis": [
+        "Input",
+        "Output",
+        "Signaalroute"
+      ],
+      "group": "Mixing & Dynamics",
+      "controls": [
+        {
+          "label": "High pass",
+          "min": 20,
+          "max": 350,
+          "value": 90,
+          "unit": "Hz",
+          "step": 1
+        },
+        {
+          "label": "EQ tilting",
+          "min": -12,
+          "max": 12,
+          "value": 3,
+          "unit": "dB",
+          "step": 1
+        },
+        {
+          "label": "Compressie",
+          "min": 0,
+          "max": 100,
+          "value": 42,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "vocal-rider",
+      "index": 11,
+      "name": "Vocal Rider",
+      "model": "rider",
+      "description": "De gainlijn volgt de contour van een variabele zangfrase. De doellijn blijft staan.",
+      "axis": [
+        "Frasebegin",
+        "Frase-einde",
+        "Niveau"
+      ],
+      "group": "Vocal Processing",
+      "controls": [
+        {
+          "label": "Doelniveau",
+          "min": -42,
+          "max": -6,
+          "value": -18,
+          "unit": "dB",
+          "step": 1
+        },
+        {
+          "label": "Bereik",
+          "min": 0,
+          "max": 18,
+          "value": 8,
+          "unit": "dB",
+          "step": 1
+        },
+        {
+          "label": "Reactie",
+          "min": 10,
+          "max": 600,
+          "value": 160,
+          "unit": "ms",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "doubler",
+      "index": 12,
+      "name": "Doubler",
+      "model": "doubler",
+      "description": "Twee vertraagde schaduwen rondom de lead tonen diepte en stereospreiding.",
+      "axis": [
+        "Begin",
+        "Tijd",
+        "Lead en doubles"
+      ],
+      "group": "Vocal Processing",
+      "controls": [
+        {
+          "label": "Delay",
+          "min": 0,
+          "max": 80,
+          "value": 27,
+          "unit": "ms",
+          "step": 1
+        },
+        {
+          "label": "Detune",
+          "min": 0,
+          "max": 35,
+          "value": 12,
+          "unit": "¢",
+          "step": 1
+        },
+        {
+          "label": "Mix",
+          "min": 0,
+          "max": 100,
+          "value": 47,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "formant",
+      "index": 13,
+      "name": "Formant",
+      "model": "formant",
+      "description": "Klinkerpieken verschuiven terwijl de grondtoon als referentie zichtbaar blijft.",
+      "axis": [
+        "Lage resonantie",
+        "Hoge resonantie",
+        "Envelop"
+      ],
+      "group": "Vocal Processing",
+      "controls": [
+        {
+          "label": "Shift",
+          "min": -12,
+          "max": 12,
+          "value": 3,
+          "unit": "st",
+          "step": 1
+        },
+        {
+          "label": "Breedte",
+          "min": 0,
+          "max": 100,
+          "value": 43,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Mix",
+          "min": 0,
+          "max": 100,
+          "value": 72,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "vocal-transformer",
+      "index": 14,
+      "name": "Vocal Transformer",
+      "model": "transform",
+      "description": "Vergelijk het pitchspoor met de verschoven lijn en het formantspectrum.",
+      "axis": [
+        "Frasebegin",
+        "Frase-einde",
+        "Toonhoogte"
+      ],
+      "group": "Vocal Processing",
+      "controls": [
+        {
+          "label": "Pitch",
+          "min": -24,
+          "max": 24,
+          "value": 7,
+          "unit": "st",
+          "step": 1
+        },
+        {
+          "label": "Formant",
+          "min": -12,
+          "max": 12,
+          "value": -3,
+          "unit": "st",
+          "step": 1
+        },
+        {
+          "label": "Mix",
+          "min": 0,
+          "max": 100,
+          "value": 83,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "breath-control",
+      "index": 15,
+      "name": "Breath Control",
+      "model": "breath",
+      "description": "Zachte ruisvensters tussen woorden krijgen een eigen markering, los van stemhebbende delen.",
+      "axis": [
+        "Frasebegin",
+        "Frase-einde",
+        "Ademdetectie"
+      ],
+      "group": "Vocal Processing",
+      "controls": [
+        {
+          "label": "Gevoeligheid",
+          "min": 0,
+          "max": 100,
+          "value": 54,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Reductie",
+          "min": 0,
+          "max": 36,
+          "value": 12,
+          "unit": "dB",
+          "step": 1
+        },
+        {
+          "label": "Fade",
+          "min": 1,
+          "max": 120,
+          "value": 38,
+          "unit": "ms",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "declick",
+      "index": 16,
+      "name": "DeClick",
+      "model": "declick",
+      "description": "Gemarkeerde smalle impulsen maken plaats voor een geïnterpoleerde golfvorm.",
+      "axis": [
+        "Vensterstart",
+        "Venstereinde",
+        "Impuls"
+      ],
+      "group": "Vocal Processing",
+      "controls": [
+        {
+          "label": "Gevoeligheid",
+          "min": 0,
+          "max": 100,
+          "value": 57,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Venster",
+          "min": 1,
+          "max": 20,
+          "value": 6,
+          "unit": "ms",
+          "step": 1
+        },
+        {
+          "label": "Herstel",
+          "min": 0,
+          "max": 100,
+          "value": 79,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "deplosive",
+      "index": 17,
+      "name": "DePlosive",
+      "model": "deplosive",
+      "description": "Een lage luchtstoot wordt plaatselijk onderdrukt zonder de hele frase te dempen.",
+      "axis": [
+        "Frasebegin",
+        "Frase-einde",
+        "Laagfrequente energie"
+      ],
+      "group": "Vocal Processing",
+      "controls": [
+        {
+          "label": "Cutoff",
+          "min": 30,
+          "max": 250,
+          "value": 105,
+          "unit": "Hz",
+          "step": 1
+        },
+        {
+          "label": "Diepte",
+          "min": 0,
+          "max": 100,
+          "value": 65,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Blend",
+          "min": 0,
+          "max": 100,
+          "value": 82,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "vocoder",
+      "index": 18,
+      "name": "Vocoder",
+      "model": "vocoder",
+      "description": "Een filterbank koppelt de banden van een draaggolf aan de vorm van de stem.",
+      "axis": [
+        "Lage band",
+        "Hoge band",
+        "Carrier / stem"
+      ],
+      "group": "Vocal Processing",
+      "controls": [
+        {
+          "label": "Banden",
+          "min": 4,
+          "max": 32,
+          "value": 16,
+          "unit": "",
+          "step": 1
+        },
+        {
+          "label": "Carrier",
+          "min": 0,
+          "max": 100,
+          "value": 63,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Release",
+          "min": 5,
+          "max": 500,
+          "value": 135,
+          "unit": "ms",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "vocal-align",
+      "index": 19,
+      "name": "Vocal Align",
+      "model": "align",
+      "description": "Twee takes liggen boven elkaar. Ankerpunten verbinden frasering vóór en na uitlijning.",
+      "axis": [
+        "Eerste syllabe",
+        "Laatste syllabe",
+        "Referentie / take"
+      ],
+      "group": "Vocal Processing",
+      "controls": [
+        {
+          "label": "Sterkte",
+          "min": 0,
+          "max": 100,
+          "value": 73,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Maximum shift",
+          "min": 1,
+          "max": 240,
+          "value": 74,
+          "unit": "ms",
+          "step": 1
+        },
+        {
+          "label": "Smoothing",
+          "min": 0,
+          "max": 100,
+          "value": 28,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "vocal-exciter",
+      "index": 20,
+      "name": "Vocal Exciter",
+      "model": "v-exciter",
+      "description": "Boventonen worden zichtbaar boven de droge stem; de onderste harmonischen blijven als referentie.",
+      "axis": [
+        "Grondtoon",
+        "Boventonen",
+        "Energie"
+      ],
+      "group": "Vocal Processing",
+      "controls": [
+        {
+          "label": "Frequentie",
+          "min": 1200,
+          "max": 11000,
+          "value": 4800,
+          "unit": "Hz",
+          "step": 1
+        },
+        {
+          "label": "Drive",
+          "min": 0,
+          "max": 24,
+          "value": 9,
+          "unit": "dB",
+          "step": 1
+        },
+        {
+          "label": "Mix",
+          "min": 0,
+          "max": 100,
+          "value": 40,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "chorus",
+      "index": 21,
+      "name": "Chorus",
+      "model": "chorus",
+      "description": "Kopieën van dezelfde golf bewegen met kleine verschillen in tijd en fase.",
+      "axis": [
+        "Start",
+        "Tijd",
+        "Chorusstemmen"
+      ],
+      "group": "Creative & Modulation",
+      "controls": [
+        {
+          "label": "Rate",
+          "min": 0.1,
+          "max": 8,
+          "value": 1.2,
+          "unit": "Hz",
+          "step": 0.1
+        },
+        {
+          "label": "Depth",
+          "min": 0,
+          "max": 30,
+          "value": 12,
+          "unit": "ms",
+          "step": 1
+        },
+        {
+          "label": "Mix",
+          "min": 0,
+          "max": 100,
+          "value": 47,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "flanger",
+      "index": 22,
+      "name": "Flanger",
+      "model": "flanger",
+      "description": "Een bewegende kam maakt de pieken en dalen van de combfilter zichtbaar.",
+      "axis": [
+        "20 Hz",
+        "20 kHz",
+        "Kamfilter"
+      ],
+      "group": "Creative & Modulation",
+      "controls": [
+        {
+          "label": "Rate",
+          "min": 0.1,
+          "max": 8,
+          "value": 0.8,
+          "unit": "Hz",
+          "step": 0.1
+        },
+        {
+          "label": "Feedback",
+          "min": 0,
+          "max": 97,
+          "value": 55,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Delay",
+          "min": 0.1,
+          "max": 20,
+          "value": 5.2,
+          "unit": "ms",
+          "step": 0.1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "phaser",
+      "index": 23,
+      "name": "Phaser",
+      "model": "phaser",
+      "description": "Verschuivende notchfilters werken door het spectrum in een herkenbare golf.",
+      "axis": [
+        "20 Hz",
+        "20 kHz",
+        "Notches"
+      ],
+      "group": "Creative & Modulation",
+      "controls": [
+        {
+          "label": "Rate",
+          "min": 0.1,
+          "max": 8,
+          "value": 0.6,
+          "unit": "Hz",
+          "step": 0.1
+        },
+        {
+          "label": "Stages",
+          "min": 2,
+          "max": 12,
+          "value": 6,
+          "unit": "",
+          "step": 1
+        },
+        {
+          "label": "Feedback",
+          "min": 0,
+          "max": 95,
+          "value": 43,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "tremolo",
+      "index": 24,
+      "name": "Tremolo",
+      "model": "tremolo",
+      "description": "Een regelbare LFO zet een bewegende envelop boven de draaggolf.",
+      "axis": [
+        "Start",
+        "Tijd",
+        "Amplitude"
+      ],
+      "group": "Creative & Modulation",
+      "controls": [
+        {
+          "label": "Rate",
+          "min": 0.1,
+          "max": 16,
+          "value": 4.2,
+          "unit": "Hz",
+          "step": 0.1
+        },
+        {
+          "label": "Depth",
+          "min": 0,
+          "max": 100,
+          "value": 68,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Shape",
+          "min": 0,
+          "max": 100,
+          "value": 28,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "vibrato",
+      "index": 25,
+      "name": "Vibrato",
+      "model": "vibrato",
+      "description": "Dicht op elkaar liggende golftoppen tonen de tijdelijke toonhoogteverschuiving.",
+      "axis": [
+        "Start",
+        "Tijd",
+        "Frequentiemodulatie"
+      ],
+      "group": "Creative & Modulation",
+      "controls": [
+        {
+          "label": "Rate",
+          "min": 0.1,
+          "max": 12,
+          "value": 5,
+          "unit": "Hz",
+          "step": 0.1
+        },
+        {
+          "label": "Depth",
+          "min": 0,
+          "max": 50,
+          "value": 19,
+          "unit": "¢",
+          "step": 1
+        },
+        {
+          "label": "Mix",
+          "min": 0,
+          "max": 100,
+          "value": 87,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "distortion",
+      "index": 26,
+      "name": "Distortion",
+      "model": "distort",
+      "description": "Asymmetrische vervorming krijgt een scherpere vorm dan de ronde saturatorcurve.",
+      "axis": [
+        "Negatieve ingang",
+        "Positieve ingang",
+        "Uitgang"
+      ],
+      "group": "Creative & Modulation",
+      "controls": [
+        {
+          "label": "Drive",
+          "min": 0,
+          "max": 48,
+          "value": 22,
+          "unit": "dB",
+          "step": 1
+        },
+        {
+          "label": "Asymmetrie",
+          "min": -80,
+          "max": 80,
+          "value": 25,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Mix",
+          "min": 0,
+          "max": 100,
+          "value": 70,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "bitcrusher",
+      "index": 27,
+      "name": "Bitcrusher",
+      "model": "crusher",
+      "description": "Een trapvorm visualiseert bitreductie en sample hold naast het oorspronkelijke signaal.",
+      "axis": [
+        "Start",
+        "Tijd",
+        "Resolutie"
+      ],
+      "group": "Creative & Modulation",
+      "controls": [
+        {
+          "label": "Bitdiepte",
+          "min": 2,
+          "max": 16,
+          "value": 5,
+          "unit": "bit",
+          "step": 1
+        },
+        {
+          "label": "Decimatie",
+          "min": 1,
+          "max": 48,
+          "value": 12,
+          "unit": "×",
+          "step": 1
+        },
+        {
+          "label": "Mix",
+          "min": 0,
+          "max": 100,
+          "value": 86,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "filter",
+      "index": 28,
+      "name": "Filter",
+      "model": "filter",
+      "description": "Een resonantiepiek ligt precies op de cutoff; de flank geeft de gekozen filtersteilheid aan.",
+      "axis": [
+        "20 Hz",
+        "20 kHz",
+        "Resonantie"
+      ],
+      "group": "Creative & Modulation",
+      "controls": [
+        {
+          "label": "Cutoff",
+          "min": 20,
+          "max": 18000,
+          "value": 2300,
+          "unit": "Hz",
+          "step": 1
+        },
+        {
+          "label": "Resonantie",
+          "min": 0,
+          "max": 95,
+          "value": 54,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Slope",
+          "min": 6,
+          "max": 48,
+          "value": 24,
+          "unit": "dB/oct",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "ring-mod",
+      "index": 29,
+      "name": "Ring Mod",
+      "model": "ringmod",
+      "description": "Een draaggolf wordt vermenigvuldigd met de modulator: twee zijbanden worden zichtbaar.",
+      "axis": [
+        "Start",
+        "Tijd",
+        "Productmodulatie"
+      ],
+      "group": "Creative & Modulation",
+      "controls": [
+        {
+          "label": "Carrier",
+          "min": 10,
+          "max": 2000,
+          "value": 340,
+          "unit": "Hz",
+          "step": 1
+        },
+        {
+          "label": "Depth",
+          "min": 0,
+          "max": 100,
+          "value": 77,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Mix",
+          "min": 0,
+          "max": 100,
+          "value": 60,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "frequency-shifter",
+      "index": 30,
+      "name": "Frequency Shifter",
+      "model": "shift",
+      "description": "Het complete harmonische spectrum verschuift met een vaste frequentie, niet met een vaste toonafstand.",
+      "axis": [
+        "Lage frequentie",
+        "Hoge frequentie",
+        "Verschuiving"
+      ],
+      "group": "Creative & Modulation",
+      "controls": [
+        {
+          "label": "Shift",
+          "min": -1600,
+          "max": 1600,
+          "value": 280,
+          "unit": "Hz",
+          "step": 1
+        },
+        {
+          "label": "Feedback",
+          "min": 0,
+          "max": 90,
+          "value": 28,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Mix",
+          "min": 0,
+          "max": 100,
+          "value": 75,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "granular",
+      "index": 31,
+      "name": "Granular",
+      "model": "grains",
+      "description": "Grains liggen in overlappende vensters en verspreiden zich over tijd en diepte.",
+      "axis": [
+        "Eerste grain",
+        "Laatste grain",
+        "Dichtheid"
+      ],
+      "group": "Creative & Modulation",
+      "controls": [
+        {
+          "label": "Grootte",
+          "min": 5,
+          "max": 250,
+          "value": 65,
+          "unit": "ms",
+          "step": 1
+        },
+        {
+          "label": "Dichtheid",
+          "min": 2,
+          "max": 60,
+          "value": 24,
+          "unit": "/s",
+          "step": 1
+        },
+        {
+          "label": "Spreiding",
+          "min": 0,
+          "max": 100,
+          "value": 64,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "shimmer",
+      "index": 32,
+      "name": "Shimmer",
+      "model": "shimmer",
+      "description": "Opwaarts gestemde reflecties verschijnen als meerdere vervagende lagen boven de bron.",
+      "axis": [
+        "Start",
+        "Staart",
+        "Reflecties"
+      ],
+      "group": "Creative & Modulation",
+      "controls": [
+        {
+          "label": "Pitch",
+          "min": 0,
+          "max": 24,
+          "value": 12,
+          "unit": "st",
+          "step": 1
+        },
+        {
+          "label": "Decay",
+          "min": 0.1,
+          "max": 12,
+          "value": 5.2,
+          "unit": "s",
+          "step": 0.1
+        },
+        {
+          "label": "Mix",
+          "min": 0,
+          "max": 100,
+          "value": 53,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "resonator",
+      "index": 33,
+      "name": "Resonator",
+      "model": "resonator",
+      "description": "Afzonderlijke resonantiepieken bewegen mee met de grondfrequentie en demping.",
+      "axis": [
+        "20 Hz",
+        "20 kHz",
+        "Resonantiepieken"
+      ],
+      "group": "Creative & Modulation",
+      "controls": [
+        {
+          "label": "Grondtoon",
+          "min": 30,
+          "max": 2000,
+          "value": 196,
+          "unit": "Hz",
+          "step": 1
+        },
+        {
+          "label": "Feedback",
+          "min": 0,
+          "max": 97,
+          "value": 67,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Demping",
+          "min": 0,
+          "max": 100,
+          "value": 32,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "lofi",
+      "index": 34,
+      "name": "LoFi",
+      "model": "lofi",
+      "description": "Afgeronde toppen, verlies van hoge tonen en ruis brengen een oud signaalpad in beeld.",
+      "axis": [
+        "Begin",
+        "Tijd",
+        "Slijtage"
+      ],
+      "group": "Creative & Modulation",
+      "controls": [
+        {
+          "label": "Wow",
+          "min": 0,
+          "max": 100,
+          "value": 43,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Ruis",
+          "min": 0,
+          "max": 100,
+          "value": 28,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Warmte",
+          "min": 0,
+          "max": 100,
+          "value": 65,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "autopan",
+      "index": 35,
+      "name": "AutoPan",
+      "model": "autopan",
+      "description": "Een orbitende bron beweegt tussen links en rechts en tekent afzonderlijke L/R curven.",
+      "axis": [
+        "Links / begin",
+        "Rechts / einde",
+        "Panpositie"
+      ],
+      "group": "Creative & Modulation",
+      "controls": [
+        {
+          "label": "Rate",
+          "min": 0.1,
+          "max": 12,
+          "value": 2.1,
+          "unit": "Hz",
+          "step": 0.1
+        },
+        {
+          "label": "Depth",
+          "min": 0,
+          "max": 100,
+          "value": 80,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Fase",
+          "min": 0,
+          "max": 360,
+          "value": 30,
+          "unit": "°",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "master-eq",
+      "index": 36,
+      "name": "Master EQ",
+      "model": "master-eq",
+      "description": "Brede contouren tonen een masteringbalans, met een neutrale referentie en subtiele shelving.",
+      "axis": [
+        "20 Hz",
+        "20 kHz",
+        "Gain"
+      ],
+      "group": "Mastering",
+      "controls": [
+        {
+          "label": "Low shelf",
+          "min": -6,
+          "max": 6,
+          "value": 1.5,
+          "unit": "dB",
+          "step": 0.1
+        },
+        {
+          "label": "Midden",
+          "min": -6,
+          "max": 6,
+          "value": -1.3,
+          "unit": "dB",
+          "step": 0.1
+        },
+        {
+          "label": "High shelf",
+          "min": -6,
+          "max": 6,
+          "value": 1.9,
+          "unit": "dB",
+          "step": 0.1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "linear-phase-eq",
+      "index": 37,
+      "name": "Linear Phase EQ",
+      "model": "linear",
+      "description": "Een symmetrische impuls maakt pre en post ringing zichtbaar rond het middelpunt.",
+      "axis": [
+        "Vóór impuls",
+        "Na impuls",
+        "Impulsrespons"
+      ],
+      "group": "Mastering",
+      "controls": [
+        {
+          "label": "Cutoff",
+          "min": 40,
+          "max": 16000,
+          "value": 3500,
+          "unit": "Hz",
+          "step": 1
+        },
+        {
+          "label": "Taps",
+          "min": 15,
+          "max": 255,
+          "value": 127,
+          "unit": "",
+          "step": 1
+        },
+        {
+          "label": "Gain",
+          "min": -12,
+          "max": 12,
+          "value": 3,
+          "unit": "dB",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "master-compressor",
+      "index": 38,
+      "name": "Master Compressor",
+      "model": "master-comp",
+      "description": "Een zachte masteringcurve toont het kleine verschil tussen unity gain en glue.",
+      "axis": [
+        "−36 dB in",
+        "0 dB in",
+        "Glue"
+      ],
+      "group": "Mastering",
+      "controls": [
+        {
+          "label": "Drempel",
+          "min": -36,
+          "max": 0,
+          "value": -14,
+          "unit": "dB",
+          "step": 1
+        },
+        {
+          "label": "Ratio",
+          "min": 1,
+          "max": 5,
+          "value": 1.6,
+          "unit": ":1",
+          "step": 0.1
+        },
+        {
+          "label": "Makeup",
+          "min": 0,
+          "max": 12,
+          "value": 3,
+          "unit": "dB",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "maximizer",
+      "index": 39,
+      "name": "Maximizer",
+      "model": "maximizer",
+      "description": "Vergelijk pieken voor en na begrenzing met een vaste ceilinglijn.",
+      "axis": [
+        "Begin",
+        "Tijd",
+        "Pieken"
+      ],
+      "group": "Mastering",
+      "controls": [
+        {
+          "label": "Gain",
+          "min": 0,
+          "max": 24,
+          "value": 8,
+          "unit": "dB",
+          "step": 1
+        },
+        {
+          "label": "Ceiling",
+          "min": -12,
+          "max": 0,
+          "value": -1,
+          "unit": "dB",
+          "step": 1
+        },
+        {
+          "label": "Release",
+          "min": 10,
+          "max": 500,
+          "value": 90,
+          "unit": "ms",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "multiband-stereo",
+      "index": 40,
+      "name": "Multiband Stereo",
+      "model": "multi-stereo",
+      "description": "Drie ruimtelijke wolken verdelen Mid/Side informatie over laag, midden en hoog.",
+      "axis": [
+        "Links",
+        "Rechts",
+        "Laag / midden / hoog"
+      ],
+      "group": "Mastering",
+      "controls": [
+        {
+          "label": "Laag",
+          "min": 0,
+          "max": 200,
+          "value": 35,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Midden",
+          "min": 0,
+          "max": 200,
+          "value": 105,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Hoog",
+          "min": 0,
+          "max": 200,
+          "value": 145,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "harmonic-exciter",
+      "index": 41,
+      "name": "Harmonic Exciter",
+      "model": "m-exciter",
+      "description": "Bekijk welke boventoonreeksen worden aangevuld in een masteringcontext.",
+      "axis": [
+        "Grondtoon",
+        "Boventonen",
+        "Harmonischen"
+      ],
+      "group": "Mastering",
+      "controls": [
+        {
+          "label": "Drive",
+          "min": 0,
+          "max": 18,
+          "value": 6,
+          "unit": "dB",
+          "step": 1
+        },
+        {
+          "label": "Kleur",
+          "min": 0,
+          "max": 100,
+          "value": 58,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Mix",
+          "min": 0,
+          "max": 100,
+          "value": 29,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "dither",
+      "index": 42,
+      "name": "Dither",
+      "model": "dither",
+      "description": "Een uitvergrote ruisvloer laat zien waar kwantisatieruis ligt en hoe ruisvorming het spectrum verschuift.",
+      "axis": [
+        "Laag",
+        "Hoog",
+        "Ruisvloer uitvergroot"
+      ],
+      "group": "Mastering",
+      "controls": [
+        {
+          "label": "Bitdiepte",
+          "min": 8,
+          "max": 24,
+          "value": 16,
+          "unit": "bit",
+          "step": 1
+        },
+        {
+          "label": "Shaping",
+          "min": 0,
+          "max": 100,
+          "value": 48,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Niveau",
+          "min": 0,
+          "max": 100,
+          "value": 32,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "master-ai",
+      "index": 43,
+      "name": "Master AI",
+      "model": "master-ai",
+      "description": "Een voorgesteld masteringprofiel ligt over de referentie. Het is een fictieve vergelijking, geen modeluitvoer.",
+      "axis": [
+        "20 Hz",
+        "20 kHz",
+        "Voorstel / referentie"
+      ],
+      "group": "Mastering",
+      "controls": [
+        {
+          "label": "Doel luidheid",
+          "min": -24,
+          "max": -6,
+          "value": -14,
+          "unit": "LUFS",
+          "step": 1
+        },
+        {
+          "label": "Karakter",
+          "min": 0,
+          "max": 100,
+          "value": 46,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Sterkte",
+          "min": 0,
+          "max": 100,
+          "value": 63,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "spectrum",
+      "index": 44,
+      "name": "Spectrum",
+      "model": "spectrum",
+      "description": "Een frequentiespectrum in 2D; in 3D zie je een reeks tijdlagen achter de actuele meting.",
+      "axis": [
+        "20 Hz",
+        "20 kHz",
+        "Relatieve energie"
+      ],
+      "group": "Analyse & Monitoring",
+      "controls": [
+        {
+          "label": "Smoothing",
+          "min": 0,
+          "max": 100,
+          "value": 54,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Decay",
+          "min": 0,
+          "max": 100,
+          "value": 43,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Floor",
+          "min": -100,
+          "max": -20,
+          "value": -72,
+          "unit": "dB",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "loudness",
+      "index": 45,
+      "name": "Loudness",
+      "model": "loudness",
+      "description": "Drie tijdslijnen onderscheiden momentary, short term en integrated luidheid.",
+      "axis": [
+        "Start",
+        "Tijd",
+        "Relatieve LUFS"
+      ],
+      "group": "Analyse & Monitoring",
+      "controls": [
+        {
+          "label": "Doel",
+          "min": -32,
+          "max": -6,
+          "value": -14,
+          "unit": "LUFS",
+          "step": 1
+        },
+        {
+          "label": "Venster",
+          "min": 1,
+          "max": 12,
+          "value": 3,
+          "unit": "s",
+          "step": 1
+        },
+        {
+          "label": "Schaling",
+          "min": 0,
+          "max": 100,
+          "value": 58,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "oscilloscope",
+      "index": 46,
+      "name": "Oscilloscope",
+      "model": "scope",
+      "description": "De linker en rechter golf kunnen tegelijk worden afgelezen; tijd en schaal zijn instelbaar.",
+      "axis": [
+        "Begin",
+        "Tijd",
+        "L / R amplitude"
+      ],
+      "group": "Analyse & Monitoring",
+      "controls": [
+        {
+          "label": "Timebase",
+          "min": 1,
+          "max": 80,
+          "value": 20,
+          "unit": "ms",
+          "step": 1
+        },
+        {
+          "label": "Gain",
+          "min": 0,
+          "max": 100,
+          "value": 63,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Trigger",
+          "min": 0,
+          "max": 100,
+          "value": 46,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "vectorscope",
+      "index": 47,
+      "name": "Vectorscope",
+      "model": "vector",
+      "description": "XY punten maken fase en spread zichtbaar; in 3D verschijnt de tijd als extra as.",
+      "axis": [
+        "Links",
+        "Rechts",
+        "XY spreiding"
+      ],
+      "group": "Analyse & Monitoring",
+      "controls": [
+        {
+          "label": "Spread",
+          "min": 0,
+          "max": 200,
+          "value": 112,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Persistence",
+          "min": 0,
+          "max": 100,
+          "value": 64,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Fase",
+          "min": 0,
+          "max": 180,
+          "value": 44,
+          "unit": "°",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "phase-meter",
+      "index": 48,
+      "name": "Phase Meter",
+      "model": "phase",
+      "description": "Een pad beweegt tussen tegenfase, ongecorreleerd en mono.",
+      "axis": [
+        "−1 tegenfase",
+        "+1 mono",
+        "Correlatie"
+      ],
+      "group": "Analyse & Monitoring",
+      "controls": [
+        {
+          "label": "Fase",
+          "min": 0,
+          "max": 180,
+          "value": 58,
+          "unit": "°",
+          "step": 1
+        },
+        {
+          "label": "Smoothing",
+          "min": 0,
+          "max": 100,
+          "value": 65,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Venster",
+          "min": 50,
+          "max": 1000,
+          "value": 350,
+          "unit": "ms",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "reference",
+      "index": 49,
+      "name": "Reference",
+      "model": "reference",
+      "description": "Leg twee spectrale contouren over elkaar en vergelijk verschillen per band.",
+      "axis": [
+        "20 Hz",
+        "20 kHz",
+        "Mix / referentie"
+      ],
+      "group": "Analyse & Monitoring",
+      "controls": [
+        {
+          "label": "Offset",
+          "min": -18,
+          "max": 18,
+          "value": 2,
+          "unit": "dB",
+          "step": 1
+        },
+        {
+          "label": "Match",
+          "min": 0,
+          "max": 100,
+          "value": 42,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Focus",
+          "min": 0,
+          "max": 100,
+          "value": 58,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "tuner",
+      "index": 50,
+      "name": "Tuner",
+      "model": "tuner",
+      "description": "De naald en centenschaal geven afwijking rond de doeltoon. De 3D ring behoudt de oorspronkelijke studio uitstraling.",
+      "axis": [
+        "−50 ¢",
+        "+50 ¢",
+        "Afwijking"
+      ],
+      "group": "Analyse & Monitoring",
+      "controls": [
+        {
+          "label": "Kalibratie",
+          "min": 415,
+          "max": 466,
+          "value": 440,
+          "unit": "Hz",
+          "step": 1
+        },
+        {
+          "label": "Afwijking",
+          "min": -50,
+          "max": 50,
+          "value": 12,
+          "unit": "¢",
+          "step": 1
+        },
+        {
+          "label": "Smoothing",
+          "min": 0,
+          "max": 100,
+          "value": 57,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "spectrogram",
+      "index": 51,
+      "name": "Spectrogram",
+      "model": "spectrogram",
+      "description": "Een raster toont frequentie door de tijd; in 3D wordt intensiteit een hoogtekaart.",
+      "axis": [
+        "Begin",
+        "Tijd",
+        "Frequentie"
+      ],
+      "group": "Analyse & Monitoring",
+      "controls": [
+        {
+          "label": "Contrast",
+          "min": 0,
+          "max": 100,
+          "value": 62,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Tijdvenster",
+          "min": 1,
+          "max": 24,
+          "value": 10,
+          "unit": "s",
+          "step": 1
+        },
+        {
+          "label": "Floor",
+          "min": -100,
+          "max": -20,
+          "value": -70,
+          "unit": "dB",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "ai-mix",
+      "index": 52,
+      "name": "AI Mix",
+      "model": "ai-mix",
+      "description": "Zie een voorbeeld van drie aanpassingen naast het uitgangspunt. Geen AI call en geen wijzigingen aan een mix.",
+      "axis": [
+        "Input",
+        "Voorstel",
+        "Voorstel per band"
+      ],
+      "group": "AI Audio",
+      "controls": [
+        {
+          "label": "Balans",
+          "min": 0,
+          "max": 100,
+          "value": 62,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Helderheid",
+          "min": 0,
+          "max": 100,
+          "value": 47,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Dynamiek",
+          "min": 0,
+          "max": 100,
+          "value": 54,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "stem-separator",
+      "index": 53,
+      "name": "Stem Separator",
+      "model": "stems",
+      "description": "Vier onderscheiden lagen tonen stem, drums, bas en overige als demonstratie van een scheidingsweergave.",
+      "axis": [
+        "Begin",
+        "Tijd",
+        "Vier stems"
+      ],
+      "group": "AI Audio",
+      "controls": [
+        {
+          "label": "Scheidingssterkte",
+          "min": 0,
+          "max": 100,
+          "value": 74,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Leakage",
+          "min": 0,
+          "max": 100,
+          "value": 22,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Mix",
+          "min": 0,
+          "max": 100,
+          "value": 90,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "audio-restore",
+      "index": 54,
+      "name": "Audio Restore",
+      "model": "restore",
+      "description": "Drie sporen markeren bron, probleemgebied en een denkbeeldige reconstructie.",
+      "axis": [
+        "Begin",
+        "Tijd",
+        "Herstelvensters"
+      ],
+      "group": "AI Audio",
+      "controls": [
+        {
+          "label": "Herstel",
+          "min": 0,
+          "max": 100,
+          "value": 72,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Ruisvloer",
+          "min": -100,
+          "max": 0,
+          "value": -49,
+          "unit": "dB",
+          "step": 1
+        },
+        {
+          "label": "Detail",
+          "min": 0,
+          "max": 100,
+          "value": 55,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "dereverb",
+      "index": 55,
+      "name": "DeReverb",
+      "model": "dereverb",
+      "description": "Een lange ruimtestaart wordt vergeleken met een kortere, droge contour.",
+      "axis": [
+        "Direct signaal",
+        "Nagalmstaart",
+        "Energie"
+      ],
+      "group": "AI Audio",
+      "controls": [
+        {
+          "label": "Staart",
+          "min": 0.1,
+          "max": 10,
+          "value": 3.8,
+          "unit": "s",
+          "step": 0.1
+        },
+        {
+          "label": "Reductie",
+          "min": 0,
+          "max": 100,
+          "value": 61,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Direct",
+          "min": 0,
+          "max": 100,
+          "value": 78,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "declip",
+      "index": 56,
+      "name": "DeClip",
+      "model": "declip",
+      "description": "Een stippellijn markeert de vervormde vlakke piek; de tweede lijn toont een voorstel voor reconstructie.",
+      "axis": [
+        "Begin",
+        "Tijd",
+        "Piekreconstructie"
+      ],
+      "group": "AI Audio",
+      "controls": [
+        {
+          "label": "Drempel",
+          "min": -24,
+          "max": 0,
+          "value": -8,
+          "unit": "dB",
+          "step": 1
+        },
+        {
+          "label": "Herstel",
+          "min": 0,
+          "max": 100,
+          "value": 72,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Blend",
+          "min": 0,
+          "max": 100,
+          "value": 57,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "ai-eq",
+      "index": 57,
+      "name": "AI EQ",
+      "model": "ai-eq",
+      "description": "De bronspectrumlijn en voorgestelde EQ contour blijven tegelijk zichtbaar.",
+      "axis": [
+        "20 Hz",
+        "20 kHz",
+        "Bron / voorstel"
+      ],
+      "group": "AI Audio",
+      "controls": [
+        {
+          "label": "Sterkte",
+          "min": 0,
+          "max": 100,
+          "value": 64,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Doelkleur",
+          "min": -100,
+          "max": 100,
+          "value": 22,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Smoothing",
+          "min": 0,
+          "max": 100,
+          "value": 52,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "voice-isolate",
+      "index": 58,
+      "name": "Voice Isolate",
+      "model": "isolate",
+      "description": "Een spraakmasker blijft duidelijk los van de demonstratieruis rondom de erkende zone.",
+      "axis": [
+        "Begin",
+        "Tijd",
+        "Spraakmasker"
+      ],
+      "group": "AI Audio",
+      "controls": [
+        {
+          "label": "Isolatie",
+          "min": 0,
+          "max": 100,
+          "value": 74,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Ambience",
+          "min": 0,
+          "max": 100,
+          "value": 29,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Detectie",
+          "min": 0,
+          "max": 100,
+          "value": 48,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "smart-dynamics",
+      "index": 59,
+      "name": "Smart Dynamics",
+      "model": "smart-dynamics",
+      "description": "Vergelijk drempel en envelop tussen bron en voorbeeldvoorstel.",
+      "axis": [
+        "Begin",
+        "Tijd",
+        "Dynamiek"
+      ],
+      "group": "AI Audio",
+      "controls": [
+        {
+          "label": "Invloed",
+          "min": 0,
+          "max": 100,
+          "value": 55,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Doel dynamiek",
+          "min": 2,
+          "max": 24,
+          "value": 12,
+          "unit": "dB",
+          "step": 1
+        },
+        {
+          "label": "Reactie",
+          "min": 2,
+          "max": 300,
+          "value": 66,
+          "unit": "ms",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "mix-assistant",
+      "index": 60,
+      "name": "Mix Assistant",
+      "model": "mix-assistant",
+      "description": "Een signaalroute toont waar een voorbeeldadvies op EQ, Compressor en Stereo zou ingrijpen.",
+      "axis": [
+        "Bron",
+        "Review",
+        "Voorgestelde route"
+      ],
+      "group": "AI Audio",
+      "controls": [
+        {
+          "label": "EQ invloed",
+          "min": 0,
+          "max": 100,
+          "value": 48,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Dynamiek",
+          "min": 0,
+          "max": 100,
+          "value": 61,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Stereo",
+          "min": 0,
+          "max": 100,
+          "value": 38,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "sample-match",
+      "index": 61,
+      "name": "Sample Match",
+      "model": "matches",
+      "description": "Vier kandidaten krijgen een vergelijkbare afstand tot de referentie; dit zijn fictieve overeenkomstscores.",
+      "axis": [
+        "Referentie",
+        "Kandidaten",
+        "Overeenkomst"
+      ],
+      "group": "AI Audio",
+      "controls": [
+        {
+          "label": "Timing",
+          "min": 0,
+          "max": 100,
+          "value": 63,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Toon",
+          "min": 0,
+          "max": 100,
+          "value": 74,
+          "unit": "%",
+          "step": 1
+        },
+        {
+          "label": "Textuur",
+          "min": 0,
+          "max": 100,
+          "value": 52,
+          "unit": "%",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    },
+    {
+      "id": "legacy-vocal-rack",
+      "index": 62,
+      "name": "Legacy Vocal Rack",
+      "model": "legacy",
+      "description": "Tien opeenvolgende vocalstadia zijn zichtbaar als afzonderlijke modules, met de bestaande rackgedachte als basis.",
+      "axis": [
+        "Mic in",
+        "Vocal out",
+        "Tien stadia"
+      ],
+      "group": "Legacy",
+      "controls": [
+        {
+          "label": "Input trim",
+          "min": -18,
+          "max": 18,
+          "value": 2,
+          "unit": "dB",
+          "step": 1
+        },
+        {
+          "label": "Presence",
+          "min": -12,
+          "max": 12,
+          "value": 3,
+          "unit": "dB",
+          "step": 1
+        },
+        {
+          "label": "Output trim",
+          "min": -18,
+          "max": 18,
+          "value": -1,
+          "unit": "dB",
+          "step": 1
+        }
+      ],
+      "modes": [
+        "2D",
+        "3D"
+      ],
+      "data": "simulatie"
+    }
+  ]
+}

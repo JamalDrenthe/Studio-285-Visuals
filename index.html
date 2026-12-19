@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080c17">
+<title>JD Studio 285 · Visual Plug-in Suite</title>
+<style>*{box-sizing:border-box}
+:root{color-scheme:dark;--panel:#111a2b;--base:#080c17;--text:#eef3ff;--muted:#a6bad7;--line:#30425c;--accent:#78e7ff;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+body{margin:0;background:radial-gradient(ellipse at 42% -20%,#28416b 0,transparent 58%),linear-gradient(170deg,#0d1322,#090e19 63%,#0b1325);color:var(--text);font:1rem/1.45 system-ui,sans-serif;min-height:100vh;min-height:100dvh}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer} button:disabled{opacity:.42;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,canvas:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+a{color:inherit}.page{max-width:1710px;margin:auto;padding:max(14px,env(safe-area-inset-top)) max(clamp(12px,3vw,42px),env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(clamp(12px,3vw,42px),env(safe-area-inset-left))}
+.glass{border:1px solid var(--line);border-radius:14px;background:linear-gradient(151deg,#202c41e0,#111a2bee 52%,#0f1726f2);box-shadow:inset 0 1px 0 #f1f8ff13,0 13px 36px #0005}
+.sr,.skip:not(:focus){position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.skip:focus{position:absolute;z-index:5;top:10px;left:8px;background:#1f3151;padding:8px}
+.mast{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 13px}
+.brand{display:flex;gap:11px;align-items:center;min-width:0}.brand strong{display:block;font-size:.94rem;letter-spacing:-.02em}
+.stamp{display:grid;place-items:center;flex:none;width:39px;height:39px;border:1px solid #6b81a2;background:linear-gradient(140deg,#405577,#10192b);border-radius:10px;box-shadow:inset 0 1px #ffffff38;color:#f3faff;font-weight:840;letter-spacing:-.11em}
+.eyebrow,.number,.stage-meta,.flags,.rack-foot,footer{font-family:var(--mono);letter-spacing:.085em;font-size:.69rem;text-transform:uppercase}.eyebrow{color:var(--accent);margin:0}
+.flags{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:end;color:#c5d5ec;line-height:1}.flags span{border:1px solid #425672;border-radius:20px;padding:6px;white-space:nowrap}.flags i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#7ae7cd;margin-inline-end:3px}
+.hero{display:flex;justify-content:space-between;align-items:end;gap:18px;margin:17px 0 13px}
+.hero h1{font-size:clamp(2rem,4.7vw,4.7rem);font-weight:770;line-height:.98;letter-spacing:-.073em;margin:5px 0 0}.hero h1 span{color:var(--accent)}
+.hero-note{max-width:40ch;margin:0;color:#b4c6df;font-size:clamp(.78rem,1.3vw,.98rem)}
+#categories{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+#categories button,.seg button,.transport button,.camera button,#reset{background:#121d30;border:1px solid #425974;border-radius:8px;min-height:44px;padding:0 10px;font-weight:680;font-size:.77rem;white-space:normal}
+#categories button{flex:1 1 max-content;text-align:left;background:linear-gradient(#1b2a41,#111b2d)}#categories button span{font: .69rem var(--mono);margin-inline-end:7px;color:var(--tab-color,var(--accent))}
+#categories button[aria-pressed=true],.seg button[aria-pressed=true],.transport button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,#111b2d)}
+.layout{display:grid;grid-template-columns:minmax(178px,.62fr) minmax(0,2.38fr) minmax(244px,.95fr);align-items:start;gap:11px}
+.rack,.bench,.inspector{min-width:0}.rack{padding:10px}.rack-head,.inspect-head{display:flex;justify-content:space-between;align-items:center;gap:7px}
+.rack-head h2,.inspector h2{font-size:1rem;margin:0}
+.rack-head span{font: .7rem var(--mono);color:var(--muted)}
+#find,select{inline-size:100%;min-block-size:44px;min-width:0;border:1px solid #486180;border-radius:8px;background:#0c1323;padding:0 8px}#find{margin:8px 0 6px}
+.rack-items{height:clamp(180px,50vh,430px);overflow:auto;overscroll-behavior:contain;display:grid;align-content:start;scrollbar-color:#456186 #101a2b;gap:3px;padding:2px 3px 2px 2px}
+.rack-item{display:flex;gap:7px;align-items:center;text-align:left;overflow-wrap:anywhere;inline-size:100%;min-height:44px;border:1px solid transparent;border-radius:7px;background:#18263c66;padding:5px 6px;font-size:.79rem;line-height:1.2}
+.rack-item i{font: .65rem var(--mono);color:var(--muted);font-style:normal}.rack-item[aria-current=true]{border-color:var(--accent);background:#263e59;color:var(--accent)}
+.rack-foot{color:#8ea5c4;margin:11px 1px 1px}
+.bench:focus{outline:none}.view{overflow:hidden}.view-head{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:11px}
+.id-head{display:flex;align-items:center;min-width:0;gap:9px}.number{flex:none;padding:7px;border-radius:7px;border:1px solid #4d678a;color:var(--accent);background:#101a2b}.id-head h2{margin:1px 0 0;font-size:clamp(1.02rem,2.7vw,2rem);line-height:1.08;letter-spacing:-.045em;overflow-wrap:anywhere}.seg{display:flex;gap:4px;flex:none}.seg button{min-width:44px}
+.stage{position:relative;background:#080e1a;border-block:1px solid #304361;overflow:hidden}
+.stage-meta{position:absolute;inset:8px 9px auto;display:flex;gap:8px;justify-content:space-between;pointer-events:none;color:#b1bad0;font-size:.63rem;z-index:1}.stage-meta span{padding:3px 5px;background:#101a2bd9;border:1px solid #405676;border-radius:5px}
+#scene{display:block;width:100%;height:clamp(300px,50vh,525px);touch-action:pan-y;cursor:crosshair;outline-offset:-3px}
+body[data-mode="3d"] #scene{cursor:grab}body[data-mode="3d"] #scene:active{cursor:grabbing}
+.camera{position:absolute;right:9px;bottom:40px;display:flex;gap:3px}.camera button{padding:0;width:44px;color:#e3efff;font-size:1rem;background:#111b2eea}
+.transport{padding:8px;display:flex;gap:5px 9px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.legend{display:flex;gap:4px 10px;flex-wrap:wrap;color:var(--muted);min-width:0;font: .68rem var(--mono)}.legend span{display:inline-flex;align-items:center;gap:4px}.legend i{width:7px;height:7px;border-radius:50%;background:var(--legend-color)}
+.transport-tools{display:flex;gap:4px;flex-wrap:wrap}.transport button:hover:not(:disabled),button:hover:not(:disabled){filter:brightness(1.13)}
+.readouts{margin-top:7px;display:grid;gap:5px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.readouts div{background:#111b2cc9;border:1px solid #344962;border-radius:7px;padding:6px 8px;min-width:0;overflow-wrap:anywhere}.readouts strong{display:block;color:var(--accent);font: .94rem var(--mono)}.readouts span{display:block;font-size:.68rem;color:var(--muted)}
+.help{font-size:.77rem;color:var(--muted);margin:7px 1px 0}
+.inspector{padding:11px}.inspect-head .eyebrow{font-size:.63rem}#fx-description{font-size:.84rem;color:var(--muted);margin:9px 0 3px}
+.param{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:4px;border-bottom:1px solid #344962;padding-block:8px 2px}
+.param label{font-size:.85rem;font-weight:630;overflow-wrap:anywhere}.param output{font: .73rem var(--mono);color:var(--accent)}
+.param input[type=range]{grid-column:1/-1;padding:0;background:none;margin:0;min-height:44px;width:100%;accent-color:var(--accent);cursor:pointer}
+.profile{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;margin:12px 0}.profile label{font-size:.78rem;color:#cbd9ed}
+.notice{padding:8px;border:1px solid #425974;background:#0d1626;border-radius:8px;font-size:.74rem;color:var(--muted)}.notice b{color:#dcecff}.notice p{margin:4px 0 0}
+.compact-picker{display:none}.camera[hidden],.rack-items[hidden]{display:none}
+footer{padding:11px 0 3px;color:#92a7c7;display:flex;justify-content:space-between;gap:6px 10px;flex-wrap:wrap}
+@media(max-width:1110px){
+.layout{grid-template-columns:minmax(160px,.72fr) minmax(0,3fr)}
+.inspector{grid-column:2;padding:11px}.rack{grid-row:span 2;position:sticky;top:8px}.rack-items{height:60vh}
+#controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+}
+@media(max-width:720px){
+.layout{grid-template-columns:minmax(0,1fr);gap:8px}.rack{grid-row:auto;position:static}.inspector{grid-column:1}
+.rack-items,.rack-foot{display:none}.compact-picker{display:block}
+#scene{height:clamp(300px,49vh,480px)}
+.hero{display:grid;gap:5px;margin:12px 0}.hero-note{max-width:60ch}
+#categories{gap:4px}#categories button{flex:1 1 32%;padding:0 4px;font-size:.70rem}#categories button span{margin-inline-end:4px}
+}
+@media(max-width:425px){
+.flags span:nth-child(2){display:none} .flags{font-size:.58rem}.mast{gap:5px;padding:8px}.brand{gap:6px}
+.number{display:none} .view-head{padding:8px}.readouts div{padding:5px} #controls{grid-template-columns:minmax(0,1fr)}
+.rack{display:grid;grid-template-columns:1fr 1fr;gap:5px}.rack-head{grid-column:1/-1}#find{margin:0}
+}
+@media(max-height:500px) and (orientation:landscape){#scene{height:350px}.rack-items{height:260px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+@media (forced-colors:active){button[aria-pressed=true],button[aria-current=true]{border:2px solid Highlight}}
+</style>
+</head>
+<body>
+<a href="#workbench" class="skip">Ga naar de visualisatie</a>
+<div class="page">
+<header class="mast glass">
+ <div class="brand"><div class="stamp" aria-hidden="true">JD</div><div><div class="eyebrow">STUDIO 285 / DESIGN LAB</div><strong>Visual Plug-in Suite</strong></div></div>
+ <div class="flags"><span><i aria-hidden="true"></i> Ontwerppreview</span><span>62 ontwerpen</span></div>
+</header>
+<section class="hero" aria-labelledby="headline">
+ <div><p class="eyebrow">DE AUDIOCOLLECTIE</p><h1 id="headline">Vorm van geluid<span>.</span></h1></div>
+ <p class="hero-note">Van een enkele EQ band tot het volledige Vocal Rack. Twee manieren om elk effect af te lezen, één samenhangende interface.</p>
+</section>
+<nav id="categories" aria-label="Categorieën"></nav>
+<div class="layout">
+ <aside aria-label="Effectbibliotheek" class="rack glass">
+  <div class="rack-head"><h2>Effectbibliotheek</h2><span id="results"></span></div>
+  <label class="sr" for="find">Zoek in effectbibliotheek</label><input id="find" type="search" placeholder="Zoek een effect…" autocomplete="off">
+  <div id="rack-items" class="rack-items"></div>
+  <div class="compact-picker"><label class="sr" for="picker">Kies een plug-in</label><select id="picker"></select></div>
+  <div class="rack-foot">SIMULATIE / LOKAAL</div>
+ </aside>
+ <main id="workbench" class="bench" tabindex="-1">
+  <section class="view glass" aria-labelledby="fx-name">
+   <header class="view-head"><div class="id-head"><div class="number" id="fx-index"></div><div><p class="eyebrow" id="fx-group"></p><h2 id="fx-name"></h2></div></div>
+    <div class="seg" role="group" aria-label="Weergave">
+      <button id="mode-2d" aria-pressed="false">2D</button><button id="mode-3d" aria-pressed="true">3D</button>
+    </div>
+   </header>
+   <div class="stage">
+    <div class="stage-meta"><span id="view-label">PERSPECTIEF</span><span id="demo-label">DEMO DATA</span></div>
+    <canvas id="scene" tabindex="0" role="img" aria-label="Interactieve visualisatie" aria-describedby="help fx-description"></canvas>
+    <div class="camera" aria-label="Camerabediening" role="group">
+     <button id="cam-left" aria-label="Draai links" title="Draai links">‹</button><button id="cam-right" aria-label="Draai rechts" title="Draai rechts">›</button>
+     <button id="cam-out" aria-label="Zoom uit" title="Zoom uit">−</button><button id="cam-in" aria-label="Zoom in" title="Zoom in">+</button><button id="cam-reset" aria-label="Herstel camera" title="Herstel camera">↺</button>
+    </div>
+   </div>
+   <div class="transport">
+    <div class="legend" id="legend" aria-label="Legenda"></div>
+    <div class="transport-tools"><button id="pause" aria-pressed="false">Pauzeer</button><button id="compare" aria-pressed="false">Bron vergelijken</button></div>
+   </div>
+  </section>
+  <section class="readouts" id="readouts" aria-label="Instelwaarden"></section>
+  <p id="help" class="help">3D: sleep om te draaien. Gebruik de pijlen of cameraknoppen. In 2D kun je een meetpunt aanwijzen.</p>
+ </main>
+ <aside class="inspector glass" aria-labelledby="inspect-label">
+  <div class="inspect-head"><div><p class="eyebrow">CONTROLES</p><h2 id="inspect-label">Inspector</h2></div><button id="reset">Reset</button></div>
+  <p id="fx-description"></p>
+  <div id="controls"></div>
+  <div class="profile"><label for="profile">Demosignaal</label><select id="profile"><option>Vocal</option><option>Drums</option><option>Mix</option></select></div>
+  <div class="notice"><b>Ontwerp, geen audioprocessor</b><p>De bediening wijzigt de visualisatie met gesimuleerde meetdata. Er worden geen opnamen, microfoon, AI modellen of externe diensten ingeschakeld.</p></div>
+ </aside>
+</div>
+<footer><span>JD STUDIO 285</span><span>OFFLINE SHOWCASE / 62 EFFECTEN / 124 WEERGAVEN</span></footer>
+</div>
+<script>const groups=[
+ ['Mixing & Dynamics','#78e7ff','BALANCE / CONTROL'],
+ ['Vocal Processing','#ba9dff','VOICE / DETAIL'],
+ ['Creative & Modulation','#ef9af2','TIME / MOVEMENT'],
+ ['Mastering','#ffd598','LEVEL / TRANSLATION'],
+ ['Analyse & Monitoring','#8cecc8','READ / VERIFY'],
+ ['AI Audio','#9cafff','ASSIST / REVIEW'],
+ ['Legacy','#ffb78d','RACK / CHARACTER']
+];
+// name | semantic renderer | short description | axes | preview parameters (label:min:max:default:unit)
+const rows=[
+['Parametric EQ','eq','Bewerk drie banden op een logaritmische frequentieas. De lichte lijn is de som van de banden.','20 Hz|20 kHz|Gain','Laag:-18:18:4:dB;Midden:-18:18:-6:dB;Hoog:-18:18:5:dB'],
+['Dynamic EQ','eq-dyn','Zie hoe de middenband alleen op pieken terugwijkt. Een tweede lijn toont de onbewerkte respons.','20 Hz|20 kHz|Dynamische gain','Frequentie:100:10000:1800:Hz;Drempel:-60:0:-24:dB;Bereik:0:18:8:dB'],
+['Compressor','compress','De overdrachtscurve toont knikpunt en ratio; het zachte kniegebied reageert op de derde regelaar.','−60 dB in|0 dB in|Uitgangsniveau','Drempel:-60:0:-20:dB;Ratio:1:20:4::1;Knee:0:24:8:dB'],
+['Multiband','bands','Drie spectra laten zien welke frequentiezones tegelijk onder controle staan.','Laag|Hoog|Banddemping','Laag:0:100:36:%;Midden:0:100:53:%;Hoog:0:100:26:%'],
+['Gate','gate','De golfvorm zakt onder de drempel weg. De gestippelde lijn markeert het openingspunt.','Begin|Tijd|Amplitude','Drempel:-60:0:-28:dB;Hold:0:200:42:ms;Release:5:400:100:ms'],
+['Transient','transient','De snelle aanslag en langere sustain krijgen elk eigen vorm en accent.','Aanslag|Staart|Amplitude','Attack:-100:100:35:%;Sustain:-100:100:-20:%;Mix:0:100:82:%'],
+['Saturator','tanh','Een ronde overdrachtscurve laat zien hoe toenemende drive zachte harmonischen toevoegt.','Negatieve ingang|Positieve ingang|Uitgang','Drive:0:36:14:dB;Bias:-50:50:6:%;Mix:0:100:75:%'],
+['Clipper','clip','Een vlak plafond toont welke pieken worden afgeknipt. Vergelijk met de lineaire referentie.','Negatieve ingang|Positieve ingang|Uitgang','Drive:0:30:12:dB;Ceiling:-18:0:-2:dB;Softness:0:100:28:%'],
+['Stereo','stereo','Een Mid/Side wolk wordt smaller, breder of verschuift uit het midden.','Links|Rechts|Mid / Side','Breedte:0:200:125:%;Balans:-100:100:0:%;Focus:0:100:52:%'],
+['Channel Strip','chain','Volg de volgorde van filter, EQ, dynamiek en uitgang in één signaalketen.','Input|Output|Signaalroute','High pass:20:350:90:Hz;EQ tilting:-12:12:3:dB;Compressie:0:100:42:%'],
+['Vocal Rider','rider','De gainlijn volgt de contour van een variabele zangfrase. De doellijn blijft staan.','Frasebegin|Frase-einde|Niveau','Doelniveau:-42:-6:-18:dB;Bereik:0:18:8:dB;Reactie:10:600:160:ms'],
+['Doubler','doubler','Twee vertraagde schaduwen rondom de lead tonen diepte en stereospreiding.','Begin|Tijd|Lead en doubles','Delay:0:80:27:ms;Detune:0:35:12:¢;Mix:0:100:47:%'],
+['Formant','formant','Klinkerpieken verschuiven terwijl de grondtoon als referentie zichtbaar blijft.','Lage resonantie|Hoge resonantie|Envelop','Shift:-12:12:3:st;Breedte:0:100:43:%;Mix:0:100:72:%'],
+['Vocal Transformer','transform','Vergelijk het pitchspoor met de verschoven lijn en het formantspectrum.','Frasebegin|Frase-einde|Toonhoogte','Pitch:-24:24:7:st;Formant:-12:12:-3:st;Mix:0:100:83:%'],
+['Breath Control','breath','Zachte ruisvensters tussen woorden krijgen een eigen markering, los van stemhebbende delen.','Frasebegin|Frase-einde|Ademdetectie','Gevoeligheid:0:100:54:%;Reductie:0:36:12:dB;Fade:1:120:38:ms'],
+['DeClick','declick','Gemarkeerde smalle impulsen maken plaats voor een geïnterpoleerde golfvorm.','Vensterstart|Venstereinde|Impuls','Gevoeligheid:0:100:57:%;Venster:1:20:6:ms;Herstel:0:100:79:%'],
+['DePlosive','deplosive','Een lage luchtstoot wordt plaatselijk onderdrukt zonder de hele frase te dempen.','Frasebegin|Frase-einde|Laagfrequente energie','Cutoff:30:250:105:Hz;Diepte:0:100:65:%;Blend:0:100:82:%'],
+['Vocoder','vocoder','Een filterbank koppelt de banden van een draaggolf aan de vorm van de stem.','Lage band|Hoge band|Carrier / stem','Banden:4:32:16:;Carrier:0:100:63:%;Release:5:500:135:ms'],
+['Vocal Align','align','Twee takes liggen boven elkaar. Ankerpunten verbinden frasering vóór en na uitlijning.','Eerste syllabe|Laatste syllabe|Referentie / take','Sterkte:0:100:73:%;Maximum shift:1:240:74:ms;Smoothing:0:100:28:%'],
+['Vocal Exciter','v-exciter','Boventonen worden zichtbaar boven de droge stem; de onderste harmonischen blijven als referentie.','Grondtoon|Boventonen|Energie','Frequentie:1200:11000:4800:Hz;Drive:0:24:9:dB;Mix:0:100:40:%'],
+['Chorus','chorus','Kopieën van dezelfde golf bewegen met kleine verschillen in tijd en fase.','Start|Tijd|Chorusstemmen','Rate:0.1:8:1.2:Hz;Depth:0:30:12:ms;Mix:0:100:47:%'],
+['Flanger','flanger','Een bewegende kam maakt de pieken en dalen van de combfilter zichtbaar.','20 Hz|20 kHz|Kamfilter','Rate:0.1:8:0.8:Hz;Feedback:0:97:55:%;Delay:0.1:20:5.2:ms'],
+['Phaser','phaser','Verschuivende notchfilters werken door het spectrum in een herkenbare golf.','20 Hz|20 kHz|Notches','Rate:0.1:8:0.6:Hz;Stages:2:12:6:;Feedback:0:95:43:%'],
+['Tremolo','tremolo','Een regelbare LFO zet een bewegende envelop boven de draaggolf.','Start|Tijd|Amplitude','Rate:0.1:16:4.2:Hz;Depth:0:100:68:%;Shape:0:100:28:%'],
+['Vibrato','vibrato','Dicht op elkaar liggende golftoppen tonen de tijdelijke toonhoogteverschuiving.','Start|Tijd|Frequentiemodulatie','Rate:0.1:12:5.0:Hz;Depth:0:50:19:¢;Mix:0:100:87:%'],
+['Distortion','distort','Asymmetrische vervorming krijgt een scherpere vorm dan de ronde saturatorcurve.','Negatieve ingang|Positieve ingang|Uitgang','Drive:0:48:22:dB;Asymmetrie:-80:80:25:%;Mix:0:100:70:%'],
+['Bitcrusher','crusher','Een trapvorm visualiseert bitreductie en sample hold naast het oorspronkelijke signaal.','Start|Tijd|Resolutie','Bitdiepte:2:16:5:bit;Decimatie:1:48:12:×;Mix:0:100:86:%'],
+['Filter','filter','Een resonantiepiek ligt precies op de cutoff; de flank geeft de gekozen filtersteilheid aan.','20 Hz|20 kHz|Resonantie','Cutoff:20:18000:2300:Hz;Resonantie:0:95:54:%;Slope:6:48:24:dB/oct'],
+['Ring Mod','ringmod','Een draaggolf wordt vermenigvuldigd met de modulator: twee zijbanden worden zichtbaar.','Start|Tijd|Productmodulatie','Carrier:10:2000:340:Hz;Depth:0:100:77:%;Mix:0:100:60:%'],
+['Frequency Shifter','shift','Het complete harmonische spectrum verschuift met een vaste frequentie, niet met een vaste toonafstand.','Lage frequentie|Hoge frequentie|Verschuiving','Shift:-1600:1600:280:Hz;Feedback:0:90:28:%;Mix:0:100:75:%'],
+['Granular','grains','Grains liggen in overlappende vensters en verspreiden zich over tijd en diepte.','Eerste grain|Laatste grain|Dichtheid','Grootte:5:250:65:ms;Dichtheid:2:60:24:/s;Spreiding:0:100:64:%'],
+['Shimmer','shimmer','Opwaarts gestemde reflecties verschijnen als meerdere vervagende lagen boven de bron.','Start|Staart|Reflecties','Pitch:0:24:12:st;Decay:0.1:12:5.2:s;Mix:0:100:53:%'],
+['Resonator','resonator','Afzonderlijke resonantiepieken bewegen mee met de grondfrequentie en demping.','20 Hz|20 kHz|Resonantiepieken','Grondtoon:30:2000:196:Hz;Feedback:0:97:67:%;Demping:0:100:32:%'],
+['LoFi','lofi','Afgeronde toppen, verlies van hoge tonen en ruis brengen een oud signaalpad in beeld.','Begin|Tijd|Slijtage','Wow:0:100:43:%;Ruis:0:100:28:%;Warmte:0:100:65:%'],
+['AutoPan','autopan','Een orbitende bron beweegt tussen links en rechts en tekent afzonderlijke L/R curven.','Links / begin|Rechts / einde|Panpositie','Rate:0.1:12:2.1:Hz;Depth:0:100:80:%;Fase:0:360:30:°'],
+['Master EQ','master-eq','Brede contouren tonen een masteringbalans, met een neutrale referentie en subtiele shelving.','20 Hz|20 kHz|Gain','Low shelf:-6:6:1.5:dB;Midden:-6:6:-1.3:dB;High shelf:-6:6:1.9:dB'],
+['Linear Phase EQ','linear','Een symmetrische impuls maakt pre en post ringing zichtbaar rond het middelpunt.','Vóór impuls|Na impuls|Impulsrespons','Cutoff:40:16000:3500:Hz;Taps:15:255:127:;Gain:-12:12:3:dB'],
+['Master Compressor','master-comp','Een zachte masteringcurve toont het kleine verschil tussen unity gain en glue.','−36 dB in|0 dB in|Glue','Drempel:-36:0:-14:dB;Ratio:1:5:1.6::1;Makeup:0:12:3:dB'],
+['Maximizer','maximizer','Vergelijk pieken voor en na begrenzing met een vaste ceilinglijn.','Begin|Tijd|Pieken','Gain:0:24:8:dB;Ceiling:-12:0:-1:dB;Release:10:500:90:ms'],
+['Multiband Stereo','multi-stereo','Drie ruimtelijke wolken verdelen Mid/Side informatie over laag, midden en hoog.','Links|Rechts|Laag / midden / hoog','Laag:0:200:35:%;Midden:0:200:105:%;Hoog:0:200:145:%'],
+['Harmonic Exciter','m-exciter','Bekijk welke boventoonreeksen worden aangevuld in een masteringcontext.','Grondtoon|Boventonen|Harmonischen','Drive:0:18:6:dB;Kleur:0:100:58:%;Mix:0:100:29:%'],
+['Dither','dither','Een uitvergrote ruisvloer laat zien waar kwantisatieruis ligt en hoe ruisvorming het spectrum verschuift.','Laag|Hoog|Ruisvloer uitvergroot','Bitdiepte:8:24:16:bit;Shaping:0:100:48:%;Niveau:0:100:32:%'],
+['Master AI','master-ai','Een voorgesteld masteringprofiel ligt over de referentie. Het is een fictieve vergelijking, geen modeluitvoer.','20 Hz|20 kHz|Voorstel / referentie','Doel luidheid:-24:-6:-14:LUFS;Karakter:0:100:46:%;Sterkte:0:100:63:%'],
+['Spectrum','spectrum','Een frequentiespectrum in 2D; in 3D zie je een reeks tijdlagen achter de actuele meting.','20 Hz|20 kHz|Relatieve energie','Smoothing:0:100:54:%;Decay:0:100:43:%;Floor:-100:-20:-72:dB'],
+['Loudness','loudness','Drie tijdslijnen onderscheiden momentary, short term en integrated luidheid.','Start|Tijd|Relatieve LUFS','Doel:-32:-6:-14:LUFS;Venster:1:12:3:s;Schaling:0:100:58:%'],
+['Oscilloscope','scope','De linker en rechter golf kunnen tegelijk worden afgelezen; tijd en schaal zijn instelbaar.','Begin|Tijd|L / R amplitude','Timebase:1:80:20:ms;Gain:0:100:63:%;Trigger:0:100:46:%'],
+['Vectorscope','vector','XY punten maken fase en spread zichtbaar; in 3D verschijnt de tijd als extra as.','Links|Rechts|XY spreiding','Spread:0:200:112:%;Persistence:0:100:64:%;Fase:0:180:44:°'],
+['Phase Meter','phase','Een pad beweegt tussen tegenfase, ongecorreleerd en mono.','−1 tegenfase|+1 mono|Correlatie','Fase:0:180:58:°;Smoothing:0:100:65:%;Venster:50:1000:350:ms'],
+['Reference','reference','Leg twee spectrale contouren over elkaar en vergelijk verschillen per band.','20 Hz|20 kHz|Mix / referentie','Offset:-18:18:2:dB;Match:0:100:42:%;Focus:0:100:58:%'],
+['Tuner','tuner','De naald en centenschaal geven afwijking rond de doeltoon. De 3D ring behoudt de oorspronkelijke studio uitstraling.','−50 ¢|+50 ¢|Afwijking','Kalibratie:415:466:440:Hz;Afwijking:-50:50:12:¢;Smoothing:0:100:57:%'],
+['Spectrogram','spectrogram','Een raster toont frequentie door de tijd; in 3D wordt intensiteit een hoogtekaart.','Begin|Tijd|Frequentie','Contrast:0:100:62:%;Tijdvenster:1:24:10:s;Floor:-100:-20:-70:dB'],
+['AI Mix','ai-mix','Zie een voorbeeld van drie aanpassingen naast het uitgangspunt. Geen AI call en geen wijzigingen aan een mix.','Input|Voorstel|Voorstel per band','Balans:0:100:62:%;Helderheid:0:100:47:%;Dynamiek:0:100:54:%'],
+['Stem Separator','stems','Vier onderscheiden lagen tonen stem, drums, bas en overige als demonstratie van een scheidingsweergave.','Begin|Tijd|Vier stems','Scheidingssterkte:0:100:74:%;Leakage:0:100:22:%;Mix:0:100:90:%'],
+['Audio Restore','restore','Drie sporen markeren bron, probleemgebied en een denkbeeldige reconstructie.','Begin|Tijd|Herstelvensters','Herstel:0:100:72:%;Ruisvloer:-100:0:-49:dB;Detail:0:100:55:%'],
+['DeReverb','dereverb','Een lange ruimtestaart wordt vergeleken met een kortere, droge contour.','Direct signaal|Nagalmstaart|Energie','Staart:0.1:10:3.8:s;Reductie:0:100:61:%;Direct:0:100:78:%'],
+['DeClip','declip','Een stippellijn markeert de vervormde vlakke piek; de tweede lijn toont een voorstel voor reconstructie.','Begin|Tijd|Piekreconstructie','Drempel:-24:0:-8:dB;Herstel:0:100:72:%;Blend:0:100:57:%'],
+['AI EQ','ai-eq','De bronspectrumlijn en voorgestelde EQ contour blijven tegelijk zichtbaar.','20 Hz|20 kHz|Bron / voorstel','Sterkte:0:100:64:%;Doelkleur:-100:100:22:%;Smoothing:0:100:52:%'],
+['Voice Isolate','isolate','Een spraakmasker blijft duidelijk los van de demonstratieruis rondom de erkende zone.','Begin|Tijd|Spraakmasker','Isolatie:0:100:74:%;Ambience:0:100:29:%;Detectie:0:100:48:%'],
+['Smart Dynamics','smart-dynamics','Vergelijk drempel en envelop tussen bron en voorbeeldvoorstel.','Begin|Tijd|Dynamiek','Invloed:0:100:55:%;Doel dynamiek:2:24:12:dB;Reactie:2:300:66:ms'],
+['Mix Assistant','mix-assistant','Een signaalroute toont waar een voorbeeldadvies op EQ, Compressor en Stereo zou ingrijpen.','Bron|Review|Voorgestelde route','EQ invloed:0:100:48:%;Dynamiek:0:100:61:%;Stereo:0:100:38:%'],
+['Sample Match','matches','Vier kandidaten krijgen een vergelijkbare afstand tot de referentie; dit zijn fictieve overeenkomstscores.','Referentie|Kandidaten|Overeenkomst','Timing:0:100:63:%;Toon:0:100:74:%;Textuur:0:100:52:%'],
+['Legacy Vocal Rack','legacy','Tien opeenvolgende vocalstadia zijn zichtbaar als afzonderlijke modules, met de bestaande rackgedachte als basis.','Mic in|Vocal out|Tien stadia','Input trim:-18:18:2:dB;Presence:-12:12:3:dB;Output trim:-18:18:-1:dB']
+];
+const breaks=[0,10,20,35,43,51,61,62];
+const catalog=rows.map(([name,model,description,axis,params],i)=>{
+ const group=breaks.findIndex((b,j)=>j>0&&i<b)-1;
+ return {id:name.toLowerCase().replace(/[^a-z0-9]+/g,'-'),index:i+1,name,model,description,axis:axis.split('|'),group,controls:params.replace(/::1/g,':ratio').split(';').map(s=>{const [label,min,max,value,rawUnit]=s.split(':');return {label,min:Number(min),max:Number(max),value:Number(value),unit:rawUnit==='ratio'?':1':rawUnit,step:[min,max,value].some(x=>x.includes('.'))?.1:1};})};
+});
+
+const clamp=(v,l=0,h=1)=>Math.min(h,Math.max(l,v)), lerp=(a,b,t)=>a+(b-a)*t, tau=2*Math.PI;
+const gauss=(x,m,w)=>Math.exp(-(((x-m)/Math.max(.001,w))**2));
+const rnd=i=>{const h=Math.sin(i*12.9898+78.233)*43758.5453;return h-Math.floor(h);};
+const soft=(x,k)=>Math.tanh(x*k)/Math.tanh(k);
+const normFreq=x=>clamp(Math.log(Math.max(20,x)/20)/Math.log(1000));
+function frame(s,params,t,profile,compare){
+ const n=s.controls.map((r,i)=>(params[i]-r.min)/(r.max-r.min));const [a,b,c]=n,[A,B,C]=params,k=s.model;
+ const col=groups[s.group][1], cyan='#68dff4', purple='#947aff', mint='#83edd0', amber='#ffca83', pink='#f496e5', white='#e1ecff', dim='#6883a6';
+ const sig=profile==='Vocal'?1:profile==='Drums'?2:3;
+ const rate=profile==='Vocal'?1.1:profile==='Drums'?1.5:.85;
+ const ref=x=> clamp(.51+.12*Math.sin(x*12+rate)+.08*Math.sin(x*23-1.6)+.13*gauss(x,.40,.22)-.20*x,0,1);
+ const env=x=>.16+.63*(.75*gauss(x,.15,.11)+.85*gauss(x,.40,.13)+gauss(x,.69,.14)+.46*gauss(x,.91,.08));
+ const w=(x,p=0)=>{const u=(29+sig*6)*x+p;return (Math.sin(u)+.30*Math.sin(u*2.01+.7)+.13*Math.sin(u*3.07))*env(x)*.63;};
+ const h=(x,c0=.2)=>.25+.51*gauss(x,c0,.16)+.10*Math.sin(x*18)+.05*Math.cos(x*63);
+ const lobes=(x,shift=0)=>clamp(.10+.58*gauss(x,.27+shift,.085)+.41*gauss(x,.52+shift,.11)+.24*gauss(x,.77+shift,.08));
+ const notch=(x,f,d=.18,width=.06)=>d*gauss(x,f,width);
+ const wave=x=>w(x,t*.35);
+ const layer=(fn,label,color,z=.0,opt={})=>({fn,label,color,z,steps:102,...opt});
+ const p=(a1,a2)=>[layer(a1,'Referentie',dim,-.52,{dash:true}),layer(a2,'Weergave',col,.32)];
+ const paths=(arr,detail={})=>({type:'paths',arr,...detail});
+ const tracks=(curves)=>paths(curves.map(([f,l,x,z])=>layer(f,l,x,z)));
+ const mix=(orig,fn,x,m=c)=>compare?orig(x):lerp(orig(x),fn(x),m);
+ const id=x=>x;
+ const simple=(f,other=x=>0)=>paths([layer(other,'Referentie',dim,-.48,{dash:true}),layer(f,'Weergave',col,.30)]);
+ const r=(f)=>compare?ref:f;
+ const rr=(f)=>compare?wave:f;
+ if(k==='eq'||k==='master-eq'||k==='eq-dyn'||k==='ai-eq'){
+   let f;
+   if(k==='eq')f=x=>.5+A/34*(1-sigmoid((x-.26)*13))+B/29*gauss(x,.49,.13)+C/34*sigmoid((x-.68)*14);
+   if(k==='master-eq')f=x=>.5+A/23*(1-sigmoid((x-.23)*12))+B/16*gauss(x,.50,.20)+C/23*sigmoid((x-.68)*10);
+   if(k==='eq-dyn')f=x=>.51-.42*c*(.38+.55*(1-b)*(.62+.37*Math.sin(t*2.2)**2))*gauss(x,normFreq(A),.075);
+   if(k==='ai-eq')f=x=>clamp(ref(x)+a*(b-.48)*.26*Math.sin(x*6)+a*(.10-.18*c)*Math.cos(x*12));
+   return paths(p(k==='ai-eq'?ref:x=>.5,compare?(k==='ai-eq'?ref:x=>.5):f),{min:0,max:1,bands:[.20,k==='eq-dyn'?normFreq(A):.49,.78],points:true});
+ }
+ if(k==='compress'||k==='master-comp'){
+   const threshold=a*.82, ratio=compare?1:B;
+   const fn=x=>{const knee=k==='compress'?c*.31:.19,d=x-threshold,after=d>knee/2?threshold+d/ratio:d< -knee/2||knee<1e-5?x:x+(1/ratio-1)*(d+knee/2)**2/(2*knee);return clamp(after+(k==='master-comp'?c*.22:0));};
+   return paths(p(id,fn),{min:0,max:1,bands:[threshold],points:true});
+ }
+ if(k==='tanh'||k==='clip'||k==='distort'){
+   const fn=x=>{const xx=2*x-1;const drive=1+a*(k==='distort'?10:5);let q;
+     if(k==='clip'){const ceiling=Math.pow(10,B/20);q=lerp(clamp(xx*drive,-ceiling,ceiling),soft(xx*drive/ceiling,1)*ceiling,c);}
+     else if(k==='distort')q=lerp(xx,2/(1+Math.exp(-(xx+(b-.5)*.49)*drive*3))-1,c);
+     else q=lerp(xx,soft((xx+(b-.5)*.45)*drive,1),c);return (q+1)/2;};
+   return paths(p(id,compare?id:fn),{min:0,max:1,mid:.5,bands:[.5]});
+ }
+ if(k==='bands'||k==='vocoder'||k==='v-exciter'||k==='m-exciter'||k==='shift'||k==='dither'||k==='ai-mix'){
+   const arr=[];
+   const count=k==='vocoder'?Math.round(A):k==='shift'?32:36;
+   for(let j=0;j<count;j++){
+     const x=(j+.5)/count,g=x<.33?0:x<.66?1:2;
+     const dry=ref(x)*(.64+.36*rnd(j+2));
+     let wet=dry;
+     if(k==='bands')wet=dry*(1-n[g]*.55);
+     if(k==='vocoder')wet=.1+(.75*lobes(x)*(.45+.5*b)+.13*c)*(.53+.47*rnd(j));
+     if(k==='v-exciter')wet=clamp(dry+(x>normFreq(A)?(.16+.27*b)*c*(.5+.5*rnd(j+9)):0));
+     if(k==='m-exciter')wet=clamp(dry+a*c*.52*gauss(x,.30+.50*b,.22)*(.35+.65*rnd(j+12)));
+     if(k==='shift')wet=.10+.76*gauss(((x-(a-.5)*.58)+1)%1,.4,.19)*(.35+b*.57)*(.4+.6*rnd(j+15*c));
+     if(k==='dither')wet=(.08+.43*(1-a))*((1-b)*(.64+.34*rnd(j)) + b*(.18+Math.pow(x,3)))*(.4+.6*c);
+     if(k==='ai-mix')wet=clamp(dry+(.20*(n[g]-.4))+.09*gauss(x,.50,.36));
+     arr.push({x,dry,wet:compare?dry:clamp(wet),color:[amber,col,cyan][g]});
+   }return {type:'bars',arr,labels:k==='dither'?['Ruisreferentie','Gevormde ruis']:k.includes('exciter')?['Bron','Boventonen']:['Bron','Doelvorm']};
+ }
+ if(k==='gate'||k==='transient'||k==='rider'||k==='breath'||k==='declick'||k==='deplosive'||k==='maximizer'||k==='restore'||k==='declip'||k==='isolate'||k==='smart-dynamics'){
+   const markers=k==='breath'?[.28,.55,.80]:k==='declick'?[.29,.53,.74]:k==='deplosive'?[.13,.53]:k==='restore'?[.27,.64]:k==='declip'?[.25,.49,.75]:[];
+   const q=x=>markers.reduce((y,m)=>Math.max(y,gauss(x,m,k==='declick'?.011+b*.016:k==='deplosive'?.028+a*.04:.05)),0);
+   let dry=wave,wet;
+   switch(k){
+    case 'gate':wet=x=>wave(x)*lerp(clamp((env(x)-a*.70+b*.17)*(4-2*c)),1,b*.07);break;
+    case 'transient':wet=x=>wave(x)*mix(id,y=>clamp(.72+(a-.26)*gauss(y,.18,.09)*2+(b-.35)*gauss(y,.59,.22),0,1.42),x,c);break;
+    case 'rider':wet=x=>wave(x)*(1+(a*.85-env(x))*(.55+b)*(.85-.28*c));break;
+    case 'breath':dry=x=>wave(x)+(.4*(rnd(x*400)-.5))*q(x);wet=x=>wave(x)+(dry(x)-wave(x))*(1-b*a)*(.75+c*.25);break;
+    case 'declick':dry=x=>wave(x)+q(x)*.84;wet=x=>wave(x)+q(x)*.84*(1-a*c);break;
+    case 'deplosive':dry=x=>wave(x)+Math.sin(x*42)*q(x)*.55;wet=x=>wave(x)+(dry(x)-wave(x))*(1-b*c);break;
+    case 'maximizer':wet=x=>soft(wave(x)*(1+a*5),1)*(.46+b*.43)*(1-.16*c*Math.sin(x*4)**2);break;
+    case 'restore':dry=x=>wave(x)*(1-.74*q(x))+(rnd(x*480)-.5)*.18;wet=x=>lerp(dry(x),wave(x),a*.68+b*.12+c*.16);break;
+    case 'declip':dry=x=>clamp(wave(x)*1.8,-(.1+.6*a),.1+.6*a);wet=x=>lerp(dry(x),wave(x),b*c);break;
+    case 'isolate':dry=x=>wave(x)+(rnd(x*663)-.5)*(.31+b*.29);wet=x=>wave(x)*(1+.12*c)+(dry(x)-wave(x))*(1-a);break;
+    default:wet=x=>soft(wave(x)*(1+a*.9),1)*(.8+b*.3)*(1-c*.09*Math.cos(x*t*6));break;
+   }
+   return paths([layer(dry,'Bron',dim,-.50,{dash:true}),layer(compare?dry:wet,'Bewerking',col,.3),...(['rider','gate','maximizer','smart-dynamics'].includes(k)?[layer(k==='rider'?x=>.21+a*.27:k==='gate'?x=>a*.37:x=>.38+b*.24,'Doellijn',amber,.72,{dash:true})]:[])],{markers,mid:0});
+ }
+ if(k==='doubler'||k==='chorus'||k==='vibrato'||k==='tremolo'||k==='ringmod'||k==='lofi'||k==='scope'||k==='transform'||k==='autopan'||k==='crusher'){
+   let f=wave,g=null,l='Weergave',m='Tweede laag';
+   const mod=x=>Math.sin(t*rate+(2+Math.abs(a)*17)*x);
+   switch(k){
+    case 'doubler':f=x=>w(x-a*.11,.15+b);g=x=>w(x+a*.1,-.15-b)*c;m='Double rechts';l='Double links';break;
+    case 'chorus':f=x=>w(x+mod(x)*b*.12,t*.27);g=x=>lerp(wave(x),w(x-mod(x+.08)*b*.1,c),c);m='Modulatie 2';break;
+    case 'vibrato':f=x=>lerp(wave(x),w(x,(b*1.7)*mod(x)),c);g=x=>mod(x)*b*.28;m='Pitchmodulatie';break;
+    case 'tremolo':g=x=>.22+(.36-.02*c)*lerp((1+mod(x))/2,mod(x)>.15?1:.1,c)*b;f=x=>wave(x)*(1-b+b*g(x));m='LFO envelop';break;
+    case 'ringmod':f=x=>lerp(wave(x),w(x)*mod(x)*b,c);g=x=>mod(x)*.34;m='Carrier';break;
+    case 'lofi':f=x=>soft(w(x+Math.sin(x*17+t)*a*.04)*1.2,1.2)*(.91-c*.22)+b*(rnd(x*500)-.5)*.18;break;
+    case 'scope':f=x=>w(x*(.35+a*1.8),c)*(b+.28);g=x=>w(x*(.35+a*1.8)+.02,-c)*(b+.28);l='Links';m='Rechts';break;
+    case 'transform':f=x=>lerp(wave(x),w(x*(.5+a*1.35),b*1.5),c);g=x=>.17+.55*lobes(x,(b-.5)*.20);m='Formantcontour';break;
+    case 'autopan':f=x=>wave(x)*Math.cos((mod(x+c)*b*.5+.5)*Math.PI/2);g=x=>wave(x)*Math.sin((mod(x+c)*b*.5+.5)*Math.PI/2);l='Links';m='Rechts';return paths([layer(compare?wave:f,l,col,.1),layer(compare?wave:g,m,purple,.56),layer(x=>mod(x+c)*b*.45,'Panpad',cyan,-.6,{dash:true})],{orbit:true,orb:mod(t*.1+c)*b,mid:0});
+    case 'crusher':f=x=>{const bits=Math.min(10,A),q=(1<<bits)/2,step=1/(125/(1+B*.24));return lerp(wave(x),Math.round(w(Math.floor(x/step)*step)*q)/q,c);};break;
+   }
+   return paths([layer(wave,'Bron',dim,-.54,{dash:true}),layer(rr(f),l,col,.37),...(g?[layer(compare?wave:g,m,purple,.75)]:[])],{mid:0});
+ }
+ if(k==='flanger'||k==='phaser'||k==='filter'||k==='formant'||k==='resonator'||k==='reference'||k==='master-ai'){
+   let dry=x=>.48,f;
+   if(k==='flanger')f=x=>.57-.54*(.25+b*.75)*Math.sin(x*x*(16+c*70)+Math.sin(t*(.4+a*6))*2.2)**2;
+   if(k==='phaser')f=x=>{let v=.68;for(let i=0;i<Math.max(1,Math.round(B/2));i++)v-=notch(x,.21+i*.13+.11*Math.sin(t*(.2+a*3)),.19+c*.16,.024);return clamp(v);};
+   if(k==='filter'){const cut=normFreq(A);f=x=>clamp(.70*(1-sigmoid((x-cut)*(9+32*c)))+gauss(x,cut,.033)*b*.62);}
+   if(k==='formant'){dry=x=>lobes(x);f=x=>lerp(dry(x),.13+(.75+b*.20)*lobes(x,(a-.5)*.24),c);}
+   if(k==='resonator'){const base=.17+normFreq(A)*.23;f=x=>clamp(.13+Array.from({length:6},(_,i)=>notch(x,base+i*(.07+c*.035),(.24+b*.53)/(1+i*.17),.039-b*.022)).reduce((acc,v)=>acc+v,0));}
+   if(k==='reference'){dry=ref;f=x=>lerp(h(x,.34+c*.23),ref(x)+(a-.5)*.24,b);}
+   if(k==='master-ai'){dry=ref;f=x=>clamp(lerp(ref(x),.69-.28*x+.13*Math.cos(x*6+b*2.6),c)+(a-.5)*.18);}
+   return paths(p(dry,compare?dry:f),{min:0,max:1,bands:k==='filter'?[normFreq(A)]:[]});
+ }
+ if(k==='linear'){
+  const fn=x=>{const d=(x-.5)*(45+95*b);return (Math.abs(d)<1e-6?1:Math.sin(d)/(d))*.78*Math.exp(-Math.abs(d)*(.016+.14*(1-a)))*(.64+.36*c);};
+  return paths([layer(x=>Math.abs(x-.5)<.013?.70:0,'Neutrale impuls',dim,-.36,{dash:true,steps:155}),layer(compare?x=>Math.abs(x-.5)<.013?.70:0:fn,'FIR impuls',col,.24,{steps:165})],{bands:[.50],mid:0});
+ }
+ if(k==='stereo'||k==='vector'||k==='multi-stereo'){
+   const points=[];let layerCount=k==='multi-stereo'?3:1;
+   for(let j=0;j<layerCount;j++){const spread=compare?.52:(k==='multi-stereo'?n[j]:a);
+   for(let i=0;i<150;i++){const u=i*.36+j*.57,env=.14+.74*rnd(i+j*14),sign=Math.sin(u+t*1.2);
+    const x=(Math.cos(u*1.65+j)*.7+Math.sin(u*.75)*.26)*env*spread*.93+(k==='stereo'?(b-.5)*.45:0);
+    const y=sign*env*(.68+.21*c),z=(i/149-.5)*.85+(j-1)*.44;
+    points.push({x,y,z,alpha:.27+env*.64,color:layerCount===3?[amber,mint,purple][j]:col});}}
+   return {type:'cloud',points,labels:k==='multi-stereo'?['Laag','Midden','Hoog']:['Mid / Side punten','Tijdsdiepte'],ring:true};
+ }
+ if(k==='channel'||k==='chain'||k==='mix-assistant'||k==='legacy'){
+   const names=k==='legacy'?['Gate','Low cut','De-ess','Comp','Body','Presence','Color','Air','Space','Limit']:k==='mix-assistant'?['Bron','Analyse','EQ','Dynamics','Stereo','Review']:['Input','High pass','EQ','Comp','Output'];
+   return {type:'chain',nodes:names.map((name,i)=>({name,level:compare?.25:clamp(.22+n[i%3]*.71-.04*(i%4)),color:[cyan,col,purple,amber][i%4]})),labels:['Signaalpad','Activiteit']};
+ }
+ if(k==='align'||k==='stems'){
+   const count=k==='align'?2:4;
+   return {type:'lanes',lanes:Array.from({length:count},(_,j)=>({label:(k==='align'?['Referentie','Take']:['Stem','Drums','Bas','Overig'])[j],color:[cyan,pink,amber,purple][j],fn:x=>Math.abs(w((x+(k==='align'&&j?.14*b*(compare?1:1-a):j*.045))*(1+j*.065),t*.18+j)*(.44+.15*j+(k==='stems'?a*.18:c*.035)))})),markers:k==='align'?[.17,.37,.61,.82]:[],labels:k==='align'?['Ankerpunten','Frasering']:['Stemlagen','Relatieve energie']};
+ }
+ if(k==='grains'||k==='spectrogram'){
+   const chunks=[];
+   const amount=k==='grains'?Math.round(15+b*38):144;
+   for(let i=0;i<amount;i++){const gx=k==='grains'?(i+.45)/amount:(i%24+.3)/24,gy=k==='grains'?clamp(.5+(rnd(i+7)-.5)*c):Math.floor(i/24)/5;
+     const strength=k==='grains'?.18+.72*rnd(i+5):clamp((.36+.56*a)*Math.abs(Math.sin(gx*(16+b*18)+gy*4+t*.6))*gauss(gy,.32+.24*Math.sin(gx*12),.29)*1.98*(.7+.3*c));
+     chunks.push({x:gx,y:gy,z:k==='grains'?(rnd(i+18)-.5)*c:.15+strength*.67,w:k==='grains'?.02+a*.099:.035,h:k==='grains'?.05+strength*.067:.127,alpha:compare?strength*.28:strength,color:k==='grains'?[cyan,purple,col][i%3]:strength>.66?cyan:strength>.31?purple:blue});}
+   return {type:'tiles',chunks,labels:k==='grains'?['Grains','Tijd / spreiding']:['Intensiteit','Frequentie door tijd']};
+ }
+ if(k==='shimmer'||k==='dereverb'){
+   const fn=x=>Math.max(0, Math.sin(x*(66+a*20)+t)*.22+.58)*Math.exp(-x*(1+(1-b)*4.5));
+   if(k==='dereverb')return paths(p(fn,compare?fn:x=>fn(x)*Math.exp(-x*(3+b*8))*(.6+.4*c)*(.72+.28*a)),{min:0,max:1});
+   return tracks([[fn,'Direct',dim,-.55],...[1,2,3,4].map((j)=>[x=>compare?0:(x>j*.078?fn(x-j*.078)*Math.exp(-j*.33)*c*(.85+.15*Math.sin(x*tau*(a+j))):0),'Reflectie '+j,[col,purple,cyan,mint][j-1],j*.37-.5])]);
+ }
+ if(k==='spectrum'||k==='loudness'){
+  if(k==='loudness')return paths([layer(x=>.54+.12*Math.sin(x*16+t*.45)*a+.12*Math.sin(x*41)*c,'Momentary',col,.55),layer(x=>.54+.14*Math.sin(x*13+t*.30)*b,'Short term',purple,.15),layer(x=>.52+.063*Math.sin(x*5+t*.1),'Integrated',cyan,-.3),layer(x=>a*.65,'Doel',dim,-.58,{dash:true})],{min:0,max:1});
+  return paths(Array.from({length:9},(_,j)=>layer(x=>clamp(ref(x)+(1-a)*.22*(rnd(Math.floor(x*105)+j*31)-.5)+.09*Math.sin(x*(22-6*b)+t*.85-j*.7)-j*.023+c*.12),j===0?'Actueel':'Historie '+j,j===0?col:purple,.76-j*.22,{alpha:1-j*.09,steps:93})),{min:0,max:1,frontOnly:2});
+ }
+ if(k==='phase'||k==='tuner'){
+   const read=k==='phase'?Math.cos(A/180*Math.PI)*(.85+.15*b)*(.8+.2*c):clamp(B/50+Math.sin(t*1.5)*(1-c)*.18+(A-440)/55,-1,1);
+   return {type:'dial',amount:compare?0:read,readout:k==='phase'?read.toFixed(2):Math.round(read*50)+' ¢',labels:k==='phase'?['Correlatie','Fasehoek']:['Toonafwijking','Kalibratie']};
+ }
+ if(k==='matches'){
+   return {type:'scores',rows:['Neon Keys','Dust Kit','Night Bass','Velvet Vox'].map((name,i)=>({name,score:clamp(.32+n[i%3]*.45+.16*rnd(i+2)-(compare?.13:0),0,.99),color:[cyan,col,amber,pink][i]})),labels:['Voorbeeldscore','Referentie']};
+ }
+ throw Error('Onbekende scène '+k);
+}
+const blue='#416eb5', sigmoid=z=>1/(1+Math.exp(-z));
+
+function createRenderer(canvas){
+ const q=canvas.getContext('2d',{alpha:false});
+ let W=600,H=400,D=1;
+ const round=(n)=>Math.round(n*100)/100;
+ function resize(){const r=canvas.getBoundingClientRect();D=Math.min(1.7,devicePixelRatio||1);W=Math.max(1,r.width);H=Math.max(1,r.height);const w=Math.round(W*D),h=Math.round(H*D);if(w!==canvas.width||h!==canvas.height){canvas.width=w;canvas.height=h;}}
+ function draw(s,f,state){
+  const ink=groups[s.group][1],purple='#907bf2',grid='#294160',muted='#a3bad7';
+  const compact=W<450, is3=state.mode==='3d';
+  q.setTransform(D,0,0,D,0,0);
+  q.clearRect(0,0,W,H);q.fillStyle='#080e1a';q.fillRect(0,0,W,H);
+  let halo=q.createRadialGradient(W*.5,H*.48,0,W*.5,H*.48,Math.min(W,H)*.79);
+  halo.addColorStop(0,ink+'18');halo.addColorStop(.52,'#17224152');halo.addColorStop(1,'#080e1a00');q.fillStyle=halo;q.fillRect(0,0,W,H);
+  const x0=compact?33:61,y0=49,x1=W-(compact?20:52),y1=H-62;
+  const left=.052*W,right=.948*W;
+  const cx=W*.5,cy=H*.499;
+  const sc=Math.min((W-24)/2.86,(H-77)/2.11)*state.zoom;
+  const yaw=state.yaw,pitch=state.pitch;
+  const co=Math.cos(yaw),si=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+  const at=(x,y,z=0)=>{if(!is3)return [lerp(x0,x1,(x+1)/2),lerp(y1,y0,(y+1)/2),1];const xx=x*co+z*si, zz=z*co-x*si, yy=y*cp-zz*sp, d=y*sp+zz*cp;const k=5.1/(5.1-d);return [cx+xx*sc*k,cy-yy*sc*k,k];};
+  function path(ps,color,width=1,opacity=1,opts={}){
+    q.save();q.strokeStyle=color;q.globalAlpha=opacity;q.lineWidth=width;q.lineJoin='round';q.lineCap='round';
+    if(opts.glow){q.shadowColor=color;q.shadowBlur=opts.glow;}
+    if(opts.dash)q.setLineDash([5,5]);
+    q.beginPath();for(let j=0;j<ps.length;j++)j?q.lineTo(ps[j][0],ps[j][1]):q.moveTo(ps[j][0],ps[j][1]);
+    if(opts.fill){q.closePath();q.fillStyle=opts.fill;q.fill();}
+    q.stroke();q.restore();
+  }
+  function dot(pt,r,color,o=1){q.save();q.globalAlpha=clamp(o);q.fillStyle=color;q.beginPath();q.arc(pt[0],pt[1],Math.max(.4,r),0,tau);q.fill();q.restore();}
+  function label(msg,x,y,color=muted,align='left',size=compact?10:11){q.save();q.fillStyle=color;q.font=size+'px ui-monospace, Menlo, monospace';q.textAlign=align;q.fillText(msg,x,y);q.restore();}
+  const range=[f.min??-1,f.max??1], Y=v=>clamp((v-range[0])/(range[1]-range[0]))*2-1;
+  function backdrop(){
+    if(is3){
+      for(let j=0;j<=10;j++){const v=-1+j*.2;path([at(-1,-.77,v),at(1,-.77,v)],grid,1,j===0||j===10?.74:.43);path([at(v,-.77,-1),at(v,-.77,1)],grid,1,j===0||j===10?.74:.43);}
+      for(const x of [-1,1])path([at(x,-.77,-1),at(x,.71,-1)],grid,1,.65);
+      path([at(-1,.71,-1),at(1,.71,-1)],grid,1,.58);
+      for(let i=0;i<32;i++){const a=rnd(i+282),b=rnd(i+7),c=rnd(i+55);dot(at((a-.5)*2.65,(b-.5)*1.75,(c-.5)*2.1),i%4?1:1.55,ink,i%3?.14:.27);}
+      label('Z  /  LAGEN',right,25,ink,'right');
+    }else{
+      for(let i=0;i<=8;i++){const x=lerp(x0,x1,i/8);path([[x,y0],[x,y1]],grid,1,i%4===0?.73:.45);}
+      for(let i=0;i<=6;i++){const y=lerp(y0,y1,i/6);path([[x0,y],[x1,y]],grid,1,i%3===0?.75:.43);}
+      label('Y',x0-18,y0+3,ink);
+    }
+    label(s.axis[0],left,H-22,muted);label(s.axis[1],right,H-22,muted,'right');
+    if(!compact)label(s.axis[2],cx,24,ink,'center');
+  }
+  backdrop();
+  const barBox=(x,y,z,width,height,depth,color,opacity)=>{
+   if(!is3){const p0=at(x-width/2,y,z),p1=at(x+width/2,y+height,z);q.save();q.globalAlpha=clamp(opacity);let g=q.createLinearGradient(0,p1[1],0,p0[1]+.1);g.addColorStop(0,color);g.addColorStop(1,color+'31');q.fillStyle=g;q.fillRect(p0[0],p1[1],Math.max(1,p1[0]-p0[0]),Math.max(1,p0[1]-p1[1]));q.restore();return;}
+   const l=x-width/2,r=x+width/2,zz=z+depth/2,zb=z-depth/2,top=y+height;
+   path([at(l,y,zz),at(r,y,zz),at(r,top,zz),at(l,top,zz)],color,.8,opacity,{fill:color+'39'});
+   path([at(r,y,zz),at(r,y,zb),at(r,top,zb),at(r,top,zz)],color,.8,opacity*.62,{fill:color+'27'});
+   path([at(l,top,zz),at(r,top,zz),at(r,top,zb),at(l,top,zb)],color,1,opacity,{fill:color+'88'});
+  };
+  if(f.type==='paths'){
+   if(f.mid!==undefined){const y=Y(f.mid);path([at(-1,y,.05),at(1,y,.05)],ink,1,.27,{dash:true});}
+   for(const v of f.bands??[])path([at(v*2-1,-1,.19),at(v*2-1,1,.19)],purple,1,.50,{dash:true});
+   for(const v of f.markers??[]){const g=v*2-1;path([at(g-.029,-.91,-.1),at(g+.029,-.91,-.1),at(g+.029,.93,-.1),at(g-.029,.93,-.1)],'#f5a2a3',1,.33,{fill:'#f5a2a31c'});}
+   let arr=is3?[...f.arr].sort((a,b)=>a.z-b.z):f.arr.slice(0,f.frontOnly??f.arr.length);
+   for(const l of arr){
+     const pts=Array.from({length:l.steps+1},(_,i)=>{const xx=i/l.steps;return at(xx*2-1,Y(l.fn(xx))*(is3?.83:1),l.z);});
+     if(!l.dash&&is3){const a=pts[0],b=pts[pts.length-1];path([...pts,at(1,-.77,l.z),at(-1,-.77,l.z),a],l.color,.65,.29,{fill:l.color+'1a'});}
+     path(pts,l.color,l.dash?1.15:2.1,l.alpha??(l.dash?.64:.97),{dash:l.dash,glow:l.dash?0:8});
+     if(f.points&&!l.dash)for(const v of f.bands??[])dot(at(v*2-1,Y(l.fn(v))*(is3?.83:1),l.z),4,l.color);
+   }
+   if(f.orbit&&is3){const p=at(f.orb,.30,.83);dot(p,12,ink,.2);dot(p,5,ink);}
+  }else if(f.type==='bars'){
+   for(const b of f.arr){
+    const space=2/f.arr.length,x=2*b.x-1;
+    if(is3)barBox(x,-.77,-.44,space*.69,b.dry*1.12,.28,muted,.55);
+    else path([at(x-2/f.arr.length*.35,-.84+b.dry*1.52),at(x+2/f.arr.length*.35,-.84+b.dry*1.52)],whiteBar,1,.7);
+    barBox(x,-.81,is3?.30:0,space*.74,b.wet*1.52,.39,b.color,.93);
+   }
+  }else if(f.type==='cloud'){
+   const ring=Array.from({length:77},(_,i)=>{const t=i/76*tau;return at(Math.cos(t)*.88,Math.sin(t)*.88,0);});
+   path(ring,purple,1.3,.65);
+   if(is3)path(Array.from({length:77},(_,i)=>{const t=i/76*tau;return at(Math.cos(t)*.92,0,Math.sin(t)*.92);}),ink,1.2,.54,{dash:true});
+   path([at(-.96,0,0),at(.96,0,0)],muted,1,.48);path([at(0,-.96,0),at(0,.96,0)],muted,1,.48);
+   for(const z of [...f.points].sort((a,b)=>a.z-b.z)){const point=at(z.x,z.y,z.z);dot(point,(compact?1.2:1.8)*point[2],z.color,z.alpha);}
+  }else if(f.type==='chain'){
+   const N=f.nodes.length,wrap=compact&&N>6;
+   const cell=(i)=>wrap?[-.82+(i%5)*.406,i<5?.45:-.40]:[-.91+i*1.82/(N-1),0];const pos=f.nodes.map((n,i)=>{const [x,y]=cell(i);return at(x,y,(i%3)*.10);});
+   path(pos,ink,1.8,.74,{glow:7});
+   f.nodes.forEach((n,i)=>{const p=pos[i],size=compact?13:18;dot(p,size+5,n.color,.13);dot(p,size,n.color,.23);dot(p,4+n.level*8,n.color,.90);
+    if(is3){const [x,y]=cell(i);barBox(x,y-.22,.08,.08,n.level*.32,.18,n.color,.58);}
+    label(n.name,p[0],p[1]+(wrap?27:32),muted,'center',Math.min(compact?9:10,(W-30)/N/3.5));label(String(i+1).padStart(2,'0'),p[0],p[1]-(wrap?25:30),n.color,'center',9);
+   });
+  }else if(f.type==='lanes'){
+   const N=f.lanes.length;
+   f.lanes.forEach((lane,i)=>{const base=.69-i*(1.38/Math.max(1,N-1)),z=.61-i*.39, high=[],low=[];
+    for(let j=0;j<=88;j++){const t=j/88,x=t*2-1,amp=lane.fn(t)*(.58/N+.12);high.push(at(x,base+amp,z));low.push(at(x,base-amp,z));}
+    path([...high,...low.reverse()],lane.color,1,.86,{fill:lane.color+'3c',glow:4});const pt=at(-.96,base+.14,z);label(lane.label,clamp(pt[0],13,W-75),pt[1]-5,lane.color,'left',compact?9:11);
+   });
+   for(const x of f.markers){path([at(x*2-1,-.9,.45),at(x*2-1,.88,.45)],amberColor,1,.60,{dash:true});}
+  }else if(f.type==='tiles'){
+   const cells=[...f.chunks].sort((a,b)=>a.y-b.y);
+   for(const b of cells){const x=b.x*2-1,y=b.y*1.58-.79;
+    if(is3)barBox(x,-.75,y,b.w*1.7,b.z*.92,b.h*1.35,b.color,b.alpha*.95);
+    else path([at(x-b.w,y-b.h*.5),at(x+b.w,y-b.h*.5),at(x+b.w,y+b.h*.5),at(x-b.w,y+b.h*.5)],b.color,.7,b.alpha,{fill:b.color+'99'});
+   }
+  }else if(f.type==='dial'){
+   const c=at(0,0,.1);const baseR=is3?.79:.69;
+   const ring=(r,z)=>Array.from({length:81},(_,i)=>{const t=tau*i/80;return at(Math.sin(t)*r,Math.cos(t)*r,z);});
+   if(!is3){
+     // Use an equal screen aspect dial in graph coordinates.
+     const aspect=(x1-x0)/(y1-y0);for(let i=0;i<49;i++){const a=i/48*tau;const pt=at(Math.sin(a)*baseR/Math.max(1,aspect),Math.cos(a)*baseR,.1);dot(pt,i%4?1.3:2,ink,.66);}
+   }else{
+     path(ring(.80,-.25),purple,11,.48,{glow:19});path(ring(.80,-.02),purple,5.5,.85,{glow:15});path(ring(.68,.27),ink,2.4,.95,{glow:13});
+     for(let i=0;i<42;i++){const a=i/42*tau;path([at(Math.sin(a)*.78,Math.cos(a)*.78,.31),at(Math.sin(a)*.91,Math.cos(a)*.91,.31)],ink,1,i%3?.36:.78);}
+   }
+   const a=f.amount*1.38,z=.35;const p=at(Math.sin(a)*.68/(is3?1:Math.max(1,(x1-x0)/(y1-y0))),Math.cos(a)*.68,z);
+   path([c,p],ink,2.1,.95,{glow:8});dot(p,8,purple,.56);dot(p,3.8,ink);label(f.readout,c[0],c[1]+35,ink,'center',compact?15:19);
+  }else if(f.type==='scores'){
+   for(const [i,n] of f.rows.entries()){const y=is3?-.79:.68-i*.47,z=.69-i*.38,x=-.88+n.score*.86;
+    if(is3)barBox(x,y,z,n.score*1.72,.24,.13,n.color,.86);
+    else {const start=at(-.86,y);const stop=at(-.86+n.score*1.56,y);path([start,stop],n.color,7,.80,{glow:6});}
+    const pos=at(is3?-.86:-.84,is3?-.34:y+.16,z);
+    label(n.name+' · '+Math.round(n.score*100)+'%',clamp(pos[0],14,W-125),pos[1],n.color,'left');
+   }
+  }
+  if(state.probe!=null){const x=(state.probe*2-1);path([at(x,-.92,.8),at(x,.90,.8)],ink,1,.8,{dash:true});const p=at(x,.90,.8);dot(p,3.1,ink);label('MEETPUNT '+Math.round(state.probe*100)+'%',x0,H-42,ink);}
+  canvas.dataset.drawn=s.model+':'+state.mode;canvas.dataset.key=String(round(state.yaw))+','+String(round(state.pitch))+':'+(state.compare?1:0);
+ }
+ return {resize,draw};
+}
+const whiteBar='#728ea9',amberColor='#ffc887';
+
+const $=id=>document.getElementById(id), media=matchMedia('(prefers-reduced-motion: reduce)');
+const surface=$('scene'), r=createRenderer(surface);
+const state={idx:0,group:0,query:'',mode:media.matches?'2d':'3d',paused:media.matches,compare:false,profile:'Vocal',time:0,yaw:.31,pitch:.375,zoom:1,probe:null};
+const settings=catalog.map(s=>s.controls.map(p=>p.value));
+const fmt=(n,p)=>Number.isInteger(n)?n+p.unit:Number(n).toFixed(1)+p.unit;
+let raf=0,last=0,visible=true,isDirty=true,paintTick=0,dispatchCounter=0;
+const selected=()=>catalog[state.idx], value=()=>settings[state.idx];
+const uiButton=(name,cb)=>{const a=document.createElement('button');a.type='button';a.textContent=name;a.addEventListener('click',cb);return a;};
+function validatedIdx(i){return Number.isInteger(i)&&i>=0&&i<catalog.length;}
+function redraw(){isDirty=true;if(!raf&&visible&&!document.hidden)raf=requestAnimationFrame(loop);}
+function loop(ms){
+ raf=0;if(!visible||document.hidden){last=0;return;}
+ const since=(ms-(last||ms))/1000;last=ms;if(!state.paused){state.time+=Math.min(.07,since);paintTick+=since;}
+ if(isDirty||(!state.paused&&paintTick>1/38)){
+  paintTick=0;isDirty=false;
+  const s=selected(), f=frame(s,value(),state.time,state.profile,state.compare);
+  r.draw(s,f,state);
+ }
+ if(!state.paused)raf=requestAnimationFrame(loop);
+}
+function getCategory(){return state.query?-1:state.group;}
+function matches(){
+ const t=state.query.toLocaleLowerCase().trim();
+ return catalog.filter(s=>(t||state.group<0||s.group===state.group)&&(!t||(s.name+' '+s.description+' '+groups[s.group][0]).toLocaleLowerCase().includes(t)));
+}
+function categoryUI(){
+ $('categories').replaceChildren(...[[-1,'Alle effecten',catalog.length,'#a4bfed'],...groups.map((g,i)=>[i,g[0],breaks[i+1]-breaks[i],g[1]])].map(([i,name,total,col])=>{
+  const b=uiButton('',()=>{state.group=i;state.query='';$('find').value='';const results=matches();if(!results.some(x=>x.index-1===state.idx))selectIndex(results[0].index-1,false);else refreshBrowse();bFocus(i);});
+  b.dataset.cat=i;b.setAttribute('aria-pressed',String(i===getCategory()));b.style.setProperty('--tab-color',col);const badge=document.createElement('span');badge.textContent=String(total).padStart(2,'0');b.append(badge,name);return b;
+ }));
+}
+function bFocus(i){$('categories').querySelector('[data-cat="'+i+'"]')?.focus();}
+function rackUI(){
+ const a=matches();$('results').textContent=String(a.length).padStart(2,'0');
+ $('rack-items').replaceChildren();$('picker').replaceChildren();
+ if(!a.length){const p=document.createElement('p');p.className='help';p.textContent='Geen effecten gevonden.';$('rack-items').append(p);const o=new Option('Geen resultaten','');o.disabled=true;$('picker').add(o);$('picker').disabled=true;return;}
+ $('picker').disabled=false;
+ if(!a.includes(selected())){const o=new Option('Kies een resultaat','');o.disabled=true;o.selected=true;$('picker').add(o);}
+ for(const s of a){
+  const n=s.index-1,b=uiButton('',()=>{selectIndex(n);$('rack-items').querySelector('[data-index="'+n+'"]')?.focus({preventScroll:true});});
+  b.className='rack-item';b.dataset.index=n;b.setAttribute('aria-current',String(n===state.idx));const i=document.createElement('i');i.setAttribute('aria-hidden','true');i.textContent=String(s.index).padStart(2,'0');b.append(i,s.name);$('rack-items').append(b);
+  $('picker').add(new Option(s.name,String(n),false,n===state.idx));
+ }
+}
+function refreshBrowse(){categoryUI();rackUI();}
+function controlsUI(){
+ $('controls').replaceChildren(...selected().controls.map((p,i)=>{
+ const parent=document.createElement('div'), label=document.createElement('label'), out=document.createElement('output'), input=document.createElement('input');
+ parent.className='param';const id='value-'+i;label.htmlFor=id;label.textContent=p.label;
+ out.id='out-'+i;out.setAttribute('for',id);out.value=fmt(value()[i],p);
+ input.type='range';input.id=id;input.min=p.min;input.max=p.max;input.step=p.step;input.value=value()[i];input.setAttribute('aria-valuetext',fmt(value()[i],p));
+ input.oninput=()=>{value()[i]=Number(input.value);out.value=fmt(value()[i],p);input.setAttribute('aria-valuetext',out.value);readoutsUI();redraw();};
+ parent.append(label,out,input);return parent;
+ }));
+}
+function readoutsUI(){
+ $('readouts').replaceChildren(...selected().controls.map((p,i)=>{const d=document.createElement('div'),l=document.createElement('span'),v=document.createElement('strong');l.textContent=p.label;v.textContent=fmt(value()[i],p);d.append(l,v);return d;}));
+}
+function legendUI(){
+ const z=frame(selected(),value(),state.time,state.profile,state.compare);
+ const labels=z.arr?z.arr.map(x=>[x.label,x.color]).slice(0,4):(z.labels??['Bron','Weergave']).map((x,i)=>[x,i%2?groups[selected().group][1]:'#9ab3da']);
+ $('legend').replaceChildren(...labels.map(([x,c])=>{const s=document.createElement('span'),d=document.createElement('i');d.style.setProperty('--legend-color',c);d.setAttribute('aria-hidden','true');s.append(d,x);return s;}));
+}
+function modeUI(){
+ const d=state.mode==='3d';document.body.dataset.mode=state.mode;
+ $('mode-3d').setAttribute('aria-pressed',String(d));$('mode-2d').setAttribute('aria-pressed',String(!d));
+ $('view-label').textContent=d?'3D / PERSPECTIEF':'2D / MEETGRAFIEK';
+ $('help').textContent=d?'Draai met horizontaal slepen of de pijlen. De cameraknoppen werken ook met aanraking.':'Tik, klik of gebruik de pijlen om een meetpunt op de horizontale as te kiezen.';
+ document.querySelector('.camera').hidden=!d;
+ surface.setAttribute('aria-label',selected().name+' · '+(d?'3D scène':'2D meetgrafiek')+' · '+selected().axis.join(' / ')+' · gesimuleerde meetdata');
+ redraw();
+}
+function selectIndex(i,refresh=true){
+ if(!validatedIdx(i))return;
+ state.idx=i;state.probe=null;const s=selected(),g=groups[s.group];document.documentElement.style.setProperty('--accent',g[1]);
+ $('fx-index').textContent=String(s.index).padStart(2,'0')+' / 62';$('fx-group').textContent=g[2];$('fx-name').textContent=s.name;$('fx-description').textContent=s.description;
+ if(refresh)refreshBrowse();else{categoryUI();rackUI();}
+ controlsUI();readoutsUI();legendUI();modeUI();
+}
+$('find').addEventListener('input',e=>{state.query=e.target.value;refreshBrowse();});
+$('find').addEventListener('keydown',e=>{if(e.key==='Enter'){const m=matches()[0];if(m){e.preventDefault();selectIndex(m.index-1);$('workbench').focus();}}});
+$('picker').onchange=e=>{if(e.target.value!=='')selectIndex(Number(e.target.value));};
+$('mode-2d').onclick=()=>{state.mode='2d';state.probe=null;modeUI();};
+$('mode-3d').onclick=()=>{state.mode='3d';state.probe=null;modeUI();};
+$('reset').onclick=()=>{settings[state.idx]=selected().controls.map(p=>p.value);controlsUI();readoutsUI();redraw();};
+$('profile').onchange=e=>{state.profile=e.target.value;redraw();};
+function pauseUI(){$('pause').setAttribute('aria-pressed',String(state.paused));$('pause').textContent=state.paused?'Speel animatie':'Pauzeer';}
+$('pause').onclick=()=>{state.paused=!state.paused;pauseUI();last=0;redraw();};
+$('compare').onclick=()=>{state.compare=!state.compare;$('compare').setAttribute('aria-pressed',String(state.compare));$('demo-label').textContent=state.compare?'BRONWEERGAVE':'DEMO DATA';redraw();};
+function camera(y,p,z){state.yaw+=y;state.pitch=clamp(state.pitch+p,-.80,.95);state.zoom=clamp(state.zoom*z,.70,1.35);redraw();}
+$('cam-left').onclick=()=>camera(-.15,0,1);$('cam-right').onclick=()=>camera(.15,0,1);
+$('cam-in').onclick=()=>camera(0,0,1.10);$('cam-out').onclick=()=>camera(0,0,1/1.10);
+$('cam-reset').onclick=()=>{state.yaw=.31;state.pitch=.375;state.zoom=1;redraw();};
+let drag=null;
+function probe(e){const a=surface.getBoundingClientRect();return clamp((e.clientX-a.left)/a.width);}
+surface.addEventListener('pointerdown',e=>{
+ if(e.button!==0&&e.pointerType!=='touch')return;
+ if(state.mode==='2d'){state.probe=probe(e);redraw();return;}
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY};surface.setPointerCapture(e.pointerId);
+});
+surface.addEventListener('pointermove',e=>{
+ if(drag?.id===e.pointerId&&state.mode==='3d'){camera((e.clientX-drag.x)*.012,(e.clientY-drag.y)*.009,1);drag={id:e.pointerId,x:e.clientX,y:e.clientY};}
+});
+['pointercancel','lostpointercapture','pointerup'].forEach(ev=>surface.addEventListener(ev,e=>{if(drag?.id===e.pointerId)drag=null;}));
+surface.addEventListener('keydown',e=>{
+ if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home'].includes(e.key))return;
+ e.preventDefault();
+ if(state.mode==='2d'){state.probe=e.key==='Home'?null:clamp((state.probe??.5)+(e.key==='ArrowLeft'||e.key==='ArrowDown'?-.035:.035));redraw();return;}
+ if(e.key==='Home')$('cam-reset').click();else camera(e.key==='ArrowLeft'?-.13:e.key==='ArrowRight'?.13:0,e.key==='ArrowUp'?.09:e.key==='ArrowDown'?-.09:0,1);
+});
+media.addEventListener?.('change',()=>{if(media.matches){state.paused=true;state.mode='2d';pauseUI();modeUI();}});
+new ResizeObserver(()=>{r.resize();redraw();}).observe(surface);
+new IntersectionObserver(es=>{visible=es[0].isIntersecting;if(visible)redraw();else{if(raf)cancelAnimationFrame(raf);raf=0;last=0;}}).observe(surface);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){last=0;redraw();}else if(raf){cancelAnimationFrame(raf);raf=0;}});
+pauseUI();selectIndex(0);
+</script>
+</body></html>

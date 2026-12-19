@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080c17">
+<title>JD Studio 285 · Visual Plug-in Suite</title>
+<style>/* STYLES */</style>
+</head>
+<body>
+<a href="#workbench" class="skip">Ga naar de visualisatie</a>
+<div class="page">
+<header class="mast glass">
+ <div class="brand"><div class="stamp" aria-hidden="true">JD</div><div><div class="eyebrow">STUDIO 285 / DESIGN LAB</div><strong>Visual Plug-in Suite</strong></div></div>
+ <div class="flags"><span><i aria-hidden="true"></i> Ontwerppreview</span><span>62 ontwerpen</span></div>
+</header>
+<section class="hero" aria-labelledby="headline">
+ <div><p class="eyebrow">DE AUDIOCOLLECTIE</p><h1 id="headline">Vorm van geluid<span>.</span></h1></div>
+ <p class="hero-note">Van een enkele EQ band tot het volledige Vocal Rack. Twee manieren om elk effect af te lezen, één samenhangende interface.</p>
+</section>
+<nav id="categories" aria-label="Categorieën"></nav>
+<div class="layout">
+ <aside aria-label="Effectbibliotheek" class="rack glass">
+  <div class="rack-head"><h2>Effectbibliotheek</h2><span id="results"></span></div>
+  <label class="sr" for="find">Zoek in effectbibliotheek</label><input id="find" type="search" placeholder="Zoek een effect…" autocomplete="off">
+  <div id="rack-items" class="rack-items"></div>
+  <div class="compact-picker"><label class="sr" for="picker">Kies een plug-in</label><select id="picker"></select></div>
+  <div class="rack-foot">SIMULATIE / LOKAAL</div>
+ </aside>
+ <main id="workbench" class="bench" tabindex="-1">
+  <section class="view glass" aria-labelledby="fx-name">
+   <header class="view-head"><div class="id-head"><div class="number" id="fx-index"></div><div><p class="eyebrow" id="fx-group"></p><h2 id="fx-name"></h2></div></div>
+    <div class="seg" role="group" aria-label="Weergave">
+      <button id="mode-2d" aria-pressed="false">2D</button><button id="mode-3d" aria-pressed="true">3D</button>
+    </div>
+   </header>
+   <div class="stage">
+    <div class="stage-meta"><span id="view-label">PERSPECTIEF</span><span id="demo-label">DEMO DATA</span></div>
+    <canvas id="scene" tabindex="0" role="img" aria-label="Interactieve visualisatie" aria-describedby="help fx-description"></canvas>
+    <div class="camera" aria-label="Camerabediening" role="group">
+     <button id="cam-left" aria-label="Draai links" title="Draai links">‹</button><button id="cam-right" aria-label="Draai rechts" title="Draai rechts">›</button>
+     <button id="cam-out" aria-label="Zoom uit" title="Zoom uit">−</button><button id="cam-in" aria-label="Zoom in" title="Zoom in">+</button><button id="cam-reset" aria-label="Herstel camera" title="Herstel camera">↺</button>
+    </div>
+   </div>
+   <div class="transport">
+    <div class="legend" id="legend" aria-label="Legenda"></div>
+    <div class="transport-tools"><button id="pause" aria-pressed="false">Pauzeer</button><button id="compare" aria-pressed="false">Bron vergelijken</button></div>
+   </div>
+  </section>
+  <section class="readouts" id="readouts" aria-label="Instelwaarden"></section>
+  <p id="help" class="help">3D: sleep om te draaien. Gebruik de pijlen of cameraknoppen. In 2D kun je een meetpunt aanwijzen.</p>
+ </main>
+ <aside class="inspector glass" aria-labelledby="inspect-label">
+  <div class="inspect-head"><div><p class="eyebrow">CONTROLES</p><h2 id="inspect-label">Inspector</h2></div><button id="reset">Reset</button></div>
+  <p id="fx-description"></p>
+  <div id="controls"></div>
+  <div class="profile"><label for="profile">Demosignaal</label><select id="profile"><option>Vocal</option><option>Drums</option><option>Mix</option></select></div>
+  <div class="notice"><b>Ontwerp, geen audioprocessor</b><p>De bediening wijzigt de visualisatie met gesimuleerde meetdata. Er worden geen opnamen, microfoon, AI modellen of externe diensten ingeschakeld.</p></div>
+ </aside>
+</div>
+<footer><span>JD STUDIO 285</span><span>OFFLINE SHOWCASE / 62 EFFECTEN / 124 WEERGAVEN</span></footer>
+</div>
+<script>/* APPLICATION */</script>
+</body></html>
