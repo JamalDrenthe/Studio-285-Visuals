@@ -1,67 +1,125 @@
 <!doctype html>
-<html lang="nl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#080c17">
 <title>JD Studio 285 · Visual Plug-in Suite</title>
-<meta name="description" content="Interactieve 2D en 3D ontwerppreview voor 62 audio effecten in één samenhangende interface.">
+<meta name="description" content="Interactive 2D, 3D and 4D studio visual preview for 63 urban audio fx and Cymatic Engine on one clean 3D desk.">
 <meta property="og:title" content="JD Studio 285 · Visual Plug-in Suite">
-<meta property="og:description" content="Interactieve 2D en 3D ontwerppreview voor 62 audio effecten in één samenhangende interface.">
+<meta property="og:description" content="Interactive 2D, 3D and 4D studio visual preview for 63 urban audio fx and Cymatic Engine on one clean 3D desk.">
 <style>/* STYLES */</style>
 </head>
 <body>
-<a href="#workbench" class="skip">Ga naar de visualisatie</a>
+<a href="#workbench" class="skip">Jump to booth</a>
 <div class="page">
 <header class="mast glass">
- <div class="brand"><div class="stamp" aria-hidden="true">JD</div><div><div class="eyebrow">STUDIO 285 / DESIGN LAB</div><strong>Visual Plug-in Suite</strong></div></div>
- <div class="flags"><span><i aria-hidden="true"></i> Ontwerppreview</span><span>62 ontwerpen</span></div>
+ <div class="brand"><div class="stamp" aria-hidden="true">JD</div><div><div class="eyebrow">STUDIO 285 / SOUND LAB</div><strong>Visual Studio Suite</strong></div></div>
+ <div class="flags"><span><i aria-hidden="true"></i> Live in the booth</span><span>63 fx racks</span></div>
 </header>
 <section class="hero" aria-labelledby="headline">
- <div><p class="eyebrow">DE AUDIOCOLLECTIE</p><h1 id="headline">Vorm van geluid<span>.</span></h1></div>
- <p class="hero-note">Van een enkele EQ band tot het volledige Vocal Rack. Twee manieren om elk effect af te lezen, één samenhangende interface.</p>
+ <div><p class="eyebrow">THE STUDIO VAULT</p><h1 id="headline">Feel the sound<span>.</span></h1></div>
+ <p class="hero-note">From a tight EQ cut to Cymatic Resonance and a full Vocal Chain. Flip through 2D, 3D and 4D views straight from one clean 3D studio desk.</p>
 </section>
-<nav id="categories" aria-label="Categorieën"></nav>
+<nav id="categories" aria-label="Categories"></nav>
 <div class="layout">
- <aside aria-label="Effectbibliotheek" class="rack glass">
-  <div class="rack-head"><h2>Effectbibliotheek</h2><span id="results"></span></div>
-  <label class="sr" for="find">Zoek in effectbibliotheek</label><input id="find" type="search" placeholder="Zoek een effect…" autocomplete="off">
+ <aside aria-label="FX Vault" class="rack glass">
+  <div class="rack-head"><h2>FX Vault</h2><span id="results"></span></div>
+  <label class="sr" for="find">Search the FX Vault</label><input id="find" type="search" placeholder="Search fx or sauce…" autocomplete="off">
   <div id="rack-items" class="rack-items"></div>
-  <div class="compact-picker"><label class="sr" for="picker">Kies een plug-in</label><select id="picker"></select></div>
-  <div class="rack-foot">SIMULATIE / LOKAAL</div>
+  <div class="compact-picker"><label class="sr" for="picker">Pick an fx</label><select id="picker"></select></div>
+  <div class="rack-foot">OFFLINE / IN THE BOOTH</div>
  </aside>
  <main id="workbench" class="bench" tabindex="-1">
   <section class="view glass" aria-labelledby="fx-name">
    <header class="view-head"><div class="id-head"><div class="number" id="fx-index"></div><div><p class="eyebrow" id="fx-group"></p><h2 id="fx-name"></h2></div></div>
-    <div class="seg" role="group" aria-label="Weergave">
-      <button id="mode-2d" aria-pressed="false">2D</button><button id="mode-3d" aria-pressed="true">3D</button>
+    <div class="seg" role="group" aria-label="View mode">
+      <button id="mode-2d" aria-pressed="false">2D</button><button id="mode-3d" aria-pressed="true">3D</button><button id="mode-4d" aria-pressed="false">4D</button>
     </div>
    </header>
    <div class="stage">
-    <div class="stage-meta"><span id="view-label">PERSPECTIEF</span><span id="demo-label">DEMO DATA</span></div>
-    <canvas id="scene" tabindex="0" role="img" aria-label="Interactieve visualisatie" aria-describedby="help fx-description"></canvas>
-    <div class="camera" aria-label="Camerabediening" role="group">
-     <button id="cam-left" aria-label="Draai links" title="Draai links">‹</button><button id="cam-right" aria-label="Draai rechts" title="Draai rechts">›</button>
-     <button id="cam-out" aria-label="Zoom uit" title="Zoom uit">−</button><button id="cam-in" aria-label="Zoom in" title="Zoom in">+</button><button id="cam-reset" aria-label="Herstel camera" title="Herstel camera">↺</button>
+    <div class="stage-meta"><span id="view-label">3D / BOOTH</span><span id="demo-label">STUDIO FEED</span></div>
+    <canvas id="cymatic-gl" class="cymatic-gl" aria-hidden="true"></canvas>
+    <canvas id="scene" tabindex="0" role="img" aria-label="Interactive visualizer" aria-describedby="help fx-description"></canvas>
+    <div class="stage-dock" id="stage-dock" aria-label="Interactive 3D and 4D triggers" role="group">
+     <button id="fx-impulse" type="button" title="Fire a beat drop through the fx (Space)">Drop</button>
+     <button id="fx-explode" type="button" class="only-spatial" aria-pressed="false" title="Split 3D and 4D layers apart (E)">Split</button>
+     <button id="fx-scan" type="button" aria-pressed="false" title="Toggle laser slice sweep (S)">Sweep</button>
+     <button id="fx-plane" type="button" class="only-4d" title="Cycle 4D spin axis (XW, ZW, YW, Dual)">Axis: Dual</button>
+     <button id="fx-wslice" type="button" class="only-4d" title="Lock onto one 4D time slice">Slice: All</button>
+    </div>
+    <div class="camera" aria-label="Camera controls" role="group">
+     <button id="cam-angle" aria-label="Switch angle" title="Switch angle">◈</button>
+     <button id="cam-orbit" aria-label="Auto spin" aria-pressed="false" title="Auto spin">⟳</button>
+     <button id="cam-left" aria-label="Turn left" title="Turn left">‹</button><button id="cam-right" aria-label="Turn right" title="Turn right">›</button>
+     <button id="cam-out" aria-label="Zoom out" title="Zoom out">−</button><button id="cam-in" aria-label="Zoom in" title="Zoom in">+</button><button id="cam-reset" aria-label="Reset angle" title="Reset angle">↺</button>
     </div>
    </div>
    <div class="transport">
-    <div class="legend" id="legend" aria-label="Legenda"></div>
-    <div class="transport-tools"><button id="pause" aria-pressed="false">Pauzeer</button><button id="compare" aria-pressed="false">Bron vergelijken</button></div>
+    <div class="legend" id="legend" aria-label="Legend"></div>
+    <div class="transport-tools"><button id="pause" aria-pressed="false">Freeze</button><button id="compare" aria-pressed="false">Raw vs Wet</button></div>
    </div>
   </section>
-  <section class="readouts" id="readouts" aria-label="Instelwaarden"></section>
-  <p id="help" class="help">3D: sleep om te draaien. Gebruik de pijlen of cameraknoppen. In 2D kun je een meetpunt aanwijzen.</p>
+  <section class="readouts" id="readouts" aria-label="Live knob values"></section>
+  <p id="help" class="help">3D booth: drag glow nodes to tweak live, tap modules or stems to solo, tap empty floor for a beat drop or drag to spin the booth.</p>
  </main>
- <aside class="inspector glass" aria-labelledby="inspect-label">
-  <div class="inspect-head"><div><p class="eyebrow">CONTROLES</p><h2 id="inspect-label">Inspector</h2></div><button id="reset">Reset</button></div>
-  <p id="fx-description"></p>
-  <div id="controls"></div>
-  <div class="profile"><label for="profile">Demosignaal</label><select id="profile"><option>Vocal</option><option>Drums</option><option>Mix</option></select></div>
-  <div class="notice"><b>Ontwerp, geen audioprocessor</b><p>De bediening wijzigt de visualisatie met gesimuleerde meetdata. Er worden geen opnamen, microfoon, AI modellen of externe diensten ingeschakeld.</p></div>
+ <aside class="desk-wrap" aria-labelledby="inspect-label">
+  <div class="inspector glass desk-3d" id="studio-desk">
+   <div class="desk-screws" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+   <div class="inspect-head">
+    <div><p class="eyebrow">3D CONSOLE · 6 KNOBS SYNC</p><h2 id="inspect-label">Studio Desk</h2></div>
+    <button id="reset" class="btn-3d">Reset</button>
+   </div>
+   <div class="desk-bridge" aria-hidden="true">
+    <div class="vu-row"><span>L</span><div class="vu-track"><div class="vu-fill" id="desk-vu-l"></div></div></div>
+    <div class="vu-row"><span>R</span><div class="vu-track"><div class="vu-fill" id="desk-vu-r"></div></div></div>
+   </div>
+   <p id="fx-description"></p>
+   <div class="cymatic-panel" id="cymatic-panel" aria-label="Cymatic Engine controls">
+    <div class="cym-row cym-select-row">
+     <label for="cym-preset">Preset</label>
+     <select id="cym-preset"></select>
+    </div>
+    <div class="cym-row">
+     <span>Plate</span>
+     <div class="cym-btns" role="group" aria-label="Cymatic plate shape">
+      <button type="button" data-cym-shape="circle" aria-pressed="true">Circle</button>
+      <button type="button" data-cym-shape="square" aria-pressed="false">Square</button>
+     </div>
+    </div>
+    <div class="cym-row">
+     <span>Medium</span>
+     <div class="cym-btns" role="group" aria-label="Cymatic physical medium">
+      <button type="button" data-cym-med="sand" aria-pressed="false">Sand</button>
+      <button type="button" data-cym-med="water" aria-pressed="true">Water</button>
+      <button type="button" data-cym-med="plasma" aria-pressed="false">Plasma</button>
+     </div>
+    </div>
+    <div class="cym-row only-4d">
+     <span>4D Type</span>
+     <div class="cym-btns" role="group" aria-label="Cymatic 4D projection">
+      <button type="button" data-cym-4d="hypersphere-slice" aria-pressed="true">Hypersphere</button>
+      <button type="button" data-cym-4d="spacetime-tunnel" aria-pressed="false">Tunnel</button>
+     </div>
+    </div>
+    <div class="cym-row">
+     <span>Input</span>
+     <div class="cym-btns" role="group" aria-label="Cymatic signal source">
+      <button type="button" data-cym-src="studio-feed" aria-pressed="true">Feed</button>
+      <button type="button" data-cym-src="test-synth" aria-pressed="false">Synth</button>
+      <button type="button" data-cym-src="vocal-mic" aria-pressed="false">Mic</button>
+      <button type="button" id="cym-snap" title="Save Cymatic PNG snapshot">Snap</button>
+     </div>
+    </div>
+    <div class="cym-status" id="cym-status" aria-live="polite"></div>
+   </div>
+   <div id="controls" class="desk-bays"></div>
+   <div class="profile desk-patch"><label for="profile">Test track</label><select id="profile"><option value="Vocal">Bars (Vocal)</option><option value="Drums">808 &amp; Drums</option><option value="Mix">Full Beat</option></select></div>
+   <div class="notice desk-plate"><b>6 Knob Desk Sync · 2D / 3D / 4D</b><p>Every knob drives the live DSP engine across 2D, 3D and 4D views. Cymatic Engine also supports optional Test Synth and Live Mic input.</p></div>
+  </div>
  </aside>
 </div>
-<footer><span>JD STUDIO 285</span><span>OFFLINE SHOWCASE / 62 EFFECTEN / 124 WEERGAVEN</span></footer>
+<footer><span>JD STUDIO 285</span><span>STUDIO BOOTH / 63 FX / 189 VIEWS</span></footer>
 </div>
 <script>/* APPLICATION */</script>
 </body></html>

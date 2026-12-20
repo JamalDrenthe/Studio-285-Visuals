@@ -1,0 +1,1851 @@
+Omdat de GitHub-repository JamalDrenthe/Studio-285-Visuals momenteel privé of niet publiek geïndexeerd lijkt te zijn, is deze plug-in direct gebouwd op de architectuur en visuele stijl van JD Studio 285 (studio.jamaldrenthe.com): React 19, TypeScript, Tailwind CSS, Lucide-icons, een niet-destructieve Web Audio API mixer-tap en een standalone WebGL2 GLSL-engine. Doordat de renderer puur op WebGL2 draait, heb je geen extra 3D-dependencies nodig en kun je de module vrijwel direct in zowel Studio-285-Visuals als het mixer-rack van JD Studio 285 hangen.
+Overzicht van de plug-in architectuur
+De module (studio-285-cymatics) bestaat uit vijf losse bestanden die je onder src/plugins/cymatics/ kunt plaatsen:
+ * cymaticTypes.ts — Datamodellen, DSP-telemetrie en Studio 285-presets (o.a. voor Vocal Studio, 808 Sub Plate en 4D Hypersphere).
+ * CymaticAudioAnalyzer.ts — Realtime DSP-engine die aftapt van een bestaande AudioNode (zoals de Master · Glue & Limiter of een vocal-track) zonder het audiosignaal te onderbreken. Berekent parabolisch geïnterpoleerde piekfrequenties, muzieknoten, 4 frequentiebanden, spectrale helderheid (centroid) en stereo-fasecoherentie (L/R-correlatie, die in 4D-modus de vierde as kan aansturen). Bevat ook een microfoon-ingang en een interne harmonische test-synth.
+ * cymaticShaders.ts — WebGL2 GLSL-shaders met exacte kwadratuur-Besselfuncties J_n(k \cdot r) voor ronde platen, gekoppelde Chladni-vergelijkingen voor vierkante platen, 3D-raymarching voor akoestische bol- en kamerresonantie, en twee 4D-modi (4D Hypersphere w-Slice en 4D Spacetime Tunnel).
+ * CymaticWebGLRenderer.ts — GPU-renderer met automatische HiDPI-schaling, 3D-orbitcamera (muis/touch) en PNG-snapshot-export.
+ * CymaticStudioPlugin.tsx — De complete Studio 285 UI-rackmodule (STUDIO 285 · BUILT-IN PLUGIN) inclusief live pitch/mode-HUD, preset-wisselaar, fysieke dempingsregelaars en dimensie-/medium-schakelaars.
+1. src/plugins/cymatics/cymaticTypes.ts
+export type CymaticDimension = '2D' | '3D' | '4D';
+export type CymaticPlateShape = 'circle' | 'square';
+export type CymaticMedium = 'sand' | 'water' | 'plasma';
+export type FourDMode = 'hypersphere-slice' | 'spacetime-tunnel';
+export type AudioSourceMode = 'daw-bus' | 'vocal-mic' | 'test-synth';
+
+export interface HarmonicPeak {
+  frequencyHz: number;
+  amplitude: number; // Genormaliseerd 0..1
+  midiNote: number;
+  noteName: string;
+  centsOffset: number;
+  modeN: number; // Angulaire / X-symmetrie (spaken)
+  modeM: number; // Radiale / Y-knoopringen
+  modeP: number; // Z-as modus voor 3D/4D
+}
+
+export interface CymaticTelemetryFrame {
+  rms: number;
+  dbFS: number;
+  subBass: number;          // 20 - 90 Hz
+  lowMid: number;           // 90 - 350 Hz
+  highMid: number;          // 350 - 2500 Hz
+  air: number;              // 2500 - 16000 Hz
+  spectralCentroid: number; // Genormaliseerd 0..1 (klankkleur / timbre)
+  stereoCoherence: number;  // -1 (uit fase) tot +1 (mono-coherent)
+  wCoordinate: number;      // Berekende 4D-positie (-1..1)
+  peaks: [HarmonicPeak, HarmonicPeak, HarmonicPeak, HarmonicPeak];
+}
+
+export interface CymaticEngineParams {
+  dimension: CymaticDimension;
+  shape: CymaticPlateShape;
+  medium: CymaticMedium;
+  fourDMode: FourDMode;
+  attackSmoothing: number;  // 0.02 .. 0.60
+  releaseSmoothing: number; // 0.01 .. 0.40
+  nodalSharpness: number;   // 0.20 .. 1.00
+  harmonicMix: number;      // 0.00 .. 1.00 (grondtoon vs. boventonen)
+  wModulationDepth: number; // 0.00 .. 1.00
+  manualWOffset: number;    // -1.0 .. 1.0
+  autoRotate3D: boolean;
+  zoom: number;             // 0.60 .. 2.20
+}
+
+export interface CymaticPreset {
+  id: string;
+  name: string;
+  category: 'Vocal' | 'Master' | 'Bass' | 'Experimental';
+  params: CymaticEngineParams;
+}
+
+export const STUDIO_285_CYMATIC_PRESETS: CymaticPreset[] = [
+  {
+    id: 'jd-vocal-cymascope',
+    name: 'JD Vocal · CymaScope Water',
+    category: 'Vocal',
+    params: {
+      dimension: '2D',
+      shape: 'circle',
+      medium: 'water',
+      fourDMode: 'hypersphere-slice',
+      attackSmoothing: 0.28,
+      releaseSmoothing: 0.12,
+      nodalSharpness: 0.62,
+      harmonicMix: 0.75,
+      wModulationDepth: 0.5,
+      manualWOffset: 0,
+      autoRotate3D: false,
+      zoom: 1.0,
+    },
+  },
+  {
+    id: 'chladni-sub-circle',
+    name: '808 Sub · Circular Sand Plate',
+    category: 'Bass',
+    params: {
+      dimension: '2D',
+      shape: 'circle',
+      medium: 'sand',
+      fourDMode: 'hypersphere-slice',
+      attackSmoothing: 0.35,
+      releaseSmoothing: 0.08,
+      nodalSharpness: 0.88,
+      harmonicMix: 0.35,
+      wModulationDepth: 0.3,
+      manualWOffset: 0,
+      autoRotate3D: false,
+      zoom: 1.0,
+    },
+  },
+  {
+    id: 'chladni-master-square',
+    name: 'Master Bus · Classic Chladni Square',
+    category: 'Master',
+    params: {
+      dimension: '2D',
+      shape: 'square',
+      medium: 'sand',
+      fourDMode: 'hypersphere-slice',
+      attackSmoothing: 0.22,
+      releaseSmoothing: 0.09,
+      nodalSharpness: 0.85,
+      harmonicMix: 0.65,
+      wModulationDepth: 0.4,
+      manualWOffset: 0,
+      autoRotate3D: false,
+      zoom: 1.0,
+    },
+  },
+  {
+    id: 'harmonic-sphere-3d',
+    name: '3D Acoustic Resonance Sphere',
+    category: 'Master',
+    params: {
+      dimension: '3D',
+      shape: 'circle',
+      medium: 'plasma',
+      fourDMode: 'hypersphere-slice',
+      attackSmoothing: 0.2,
+      releaseSmoothing: 0.08,
+      nodalSharpness: 0.72,
+      harmonicMix: 0.8,
+      wModulationDepth: 0.5,
+      manualWOffset: 0,
+      autoRotate3D: true,
+      zoom: 1.15,
+    },
+  },
+  {
+    id: 'hypersphere-morph-4d',
+    name: '4D Hypersphere · Stereo Phase Slice',
+    category: 'Experimental',
+    params: {
+      dimension: '4D',
+      shape: 'circle',
+      medium: 'plasma',
+      fourDMode: 'hypersphere-slice',
+      attackSmoothing: 0.18,
+      releaseSmoothing: 0.07,
+      nodalSharpness: 0.76,
+      harmonicMix: 0.85,
+      wModulationDepth: 0.9,
+      manualWOffset: 0,
+      autoRotate3D: true,
+      zoom: 1.1,
+    },
+  },
+  {
+    id: 'spacetime-tunnel-4d',
+    name: '4D Spacetime · Harmonic Tunnel',
+    category: 'Experimental',
+    params: {
+      dimension: '4D',
+      shape: 'circle',
+      medium: 'water',
+      fourDMode: 'spacetime-tunnel',
+      attackSmoothing: 0.3,
+      releaseSmoothing: 0.1,
+      nodalSharpness: 0.68,
+      harmonicMix: 0.78,
+      wModulationDepth: 0.85,
+      manualWOffset: 0,
+      autoRotate3D: false,
+      zoom: 1.0,
+    },
+  },
+];
+
+2. src/plugins/cymatics/CymaticAudioAnalyzer.ts
+import {
+  AudioSourceMode,
+  CymaticEngineParams,
+  CymaticTelemetryFrame,
+  HarmonicPeak,
+} from './cymaticTypes';
+
+const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+function createDefaultPeak(n: number, m: number, p: number): HarmonicPeak {
+  return {
+    frequencyHz: 0,
+    amplitude: 0,
+    midiNote: 0,
+    noteName: '—',
+    centsOffset: 0,
+    modeN: n,
+    modeM: m,
+    modeP: p,
+  };
+}
+
+export class CymaticAudioAnalyzer {
+  private ctx: AudioContext | null = null;
+  private ownsContext = false;
+
+  private masterAnalyser: AnalyserNode | null = null;
+  private leftAnalyser: AnalyserNode | null = null;
+  private rightAnalyser: AnalyserNode | null = null;
+  private splitter: ChannelSplitterNode | null = null;
+
+  private externalNode: AudioNode | null = null;
+  private micStream: MediaStream | null = null;
+  private micSource: MediaStreamAudioSourceNode | null = null;
+
+  private synthGain: GainNode | null = null;
+  private synthOscillators: OscillatorNode[] = [];
+
+  private freqBuffer = new Float32Array(2048);
+  private timeBuffer = new Float32Array(2048);
+  private leftTimeBuffer = new Float32Array(1024);
+  private rightTimeBuffer = new Float32Array(1024);
+
+  private smoothedTelemetry: CymaticTelemetryFrame = {
+    rms: 0,
+    dbFS: -96,
+    subBass: 0,
+    lowMid: 0,
+    highMid: 0,
+    air: 0,
+    spectralCentroid: 0.25,
+    stereoCoherence: 1,
+    wCoordinate: 0,
+    peaks: [
+      createDefaultPeak(3, 2, 2),
+      createDefaultPeak(5, 3, 2),
+      createDefaultPeak(7, 4, 3),
+      createDefaultPeak(9, 5, 4),
+    ],
+  };
+
+  private wPhaseAccumulator = 0;
+
+  public attachDAWBus(audioContext: AudioContext, sourceNode?: AudioNode | null): void {
+    this.cleanupInternalSources();
+
+    if (this.ctx !== audioContext) {
+      this.teardownGraph();
+      this.ctx = audioContext;
+      this.ownsContext = false;
+      this.setupAnalysers(audioContext);
+    }
+
+    if (this.externalNode && this.masterAnalyser) {
+      try {
+        this.externalNode.disconnect(this.masterAnalyser);
+        if (this.splitter) this.externalNode.disconnect(this.splitter);
+      } catch {
+        // Node was mogelijk al ontkoppeld door de DAW-mixer
+      }
+    }
+
+    this.externalNode = sourceNode ?? null;
+    if (this.externalNode && this.masterAnalyser && this.splitter) {
+      // Niet-destructieve parallelle tap: verstoort de bestaande Studio 285-routing niet
+      this.externalNode.connect(this.masterAnalyser);
+      this.externalNode.connect(this.splitter);
+    }
+  }
+
+  public async setSourceMode(
+    mode: AudioSourceMode,
+    dawContext?: AudioContext | null,
+    dawSourceNode?: AudioNode | null,
+    testRootHz = 220
+  ): Promise<void> {
+    if (mode === 'daw-bus') {
+      if (dawContext) {
+        this.attachDAWBus(dawContext, dawSourceNode);
+      }
+      return;
+    }
+
+    this.detachExternalNode();
+    this.cleanupInternalSources();
+
+    const ctx = this.ensureContext(dawContext);
+    if (ctx.state === 'suspended') {
+      await ctx.resume();
+    }
+
+    if (mode === 'vocal-mic') {
+      this.micStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+        },
+      });
+      this.micSource = ctx.createMediaStreamSource(this.micStream);
+      if (this.masterAnalyser && this.splitter) {
+        this.micSource.connect(this.masterAnalyser);
+        this.micSource.connect(this.splitter);
+      }
+    } else if (mode === 'test-synth') {
+      this.startHarmonicTestSynth(ctx, testRootHz);
+    }
+  }
+
+  public updateTestSynthFrequency(rootHz: number): void {
+    if (!this.ctx || this.synthOscillators.length === 0) return;
+    const ratios = [1, 1.4983, 2, 2.5198]; // Grondtoon, kwint, octaaf, terts
+    const now = this.ctx.currentTime;
+    this.synthOscillators.forEach((osc, index) => {
+      osc.frequency.setTargetAtTime(rootHz * (ratios[index] ?? 1), now, 0.04);
+    });
+  }
+
+  private ensureContext(preferred?: AudioContext | null): AudioContext {
+    if (preferred) {
+      if (this.ctx !== preferred) {
+        this.teardownGraph();
+        this.ctx = preferred;
+        this.ownsContext = false;
+        this.setupAnalysers(preferred);
+      }
+      return preferred;
+    }
+
+    if (!this.ctx) {
+      this.ctx = new AudioContext();
+      this.ownsContext = true;
+      this.setupAnalysers(this.ctx);
+    }
+    return this.ctx;
+  }
+
+  private setupAnalysers(ctx: AudioContext): void {
+    this.masterAnalyser = ctx.createAnalyser();
+    this.masterAnalyser.fftSize = 4096;
+    this.masterAnalyser.smoothingTimeConstant = 0.65;
+    this.masterAnalyser.minDecibels = -95;
+    this.masterAnalyser.maxDecibels = -6;
+
+    this.splitter = ctx.createChannelSplitter(2);
+    this.leftAnalyser = ctx.createAnalyser();
+    this.rightAnalyser = ctx.createAnalyser();
+    this.leftAnalyser.fftSize = 1024;
+    this.rightAnalyser.fftSize = 1024;
+
+    this.splitter.connect(this.leftAnalyser, 0);
+    this.splitter.connect(this.rightAnalyser, 1);
+
+    this.freqBuffer = new Float32Array(this.masterAnalyser.frequencyBinCount);
+    this.timeBuffer = new Float32Array(this.masterAnalyser.fftSize);
+    this.leftTimeBuffer = new Float32Array(this.leftAnalyser.fftSize);
+    this.rightTimeBuffer = new Float32Array(this.rightAnalyser.fftSize);
+  }
+
+  private startHarmonicTestSynth(ctx: AudioContext, rootHz: number): void {
+    this.synthGain = ctx.createGain();
+    this.synthGain.gain.value = 0.16;
+
+    // Alleen naar analyser sturen of heel zacht naar output; hier lokaal hoorbaar met lage gain
+    const monitorGain = ctx.createGain();
+    monitorGain.gain.value = 0.08;
+
+    const ratios = [1, 1.4983, 2, 2.5198];
+    const gains = [0.55, 0.30, 0.20, 0.14];
+
+    ratios.forEach((ratio, idx) => {
+      const osc = ctx.createOscillator();
+      const partialGain = ctx.createGain();
+      osc.type = idx === 0 ? 'sine' : 'triangle';
+      osc.frequency.value = rootHz * ratio;
+      partialGain.gain.value = gains[idx];
+
+      osc.connect(partialGain);
+      partialGain.connect(this.synthGain!);
+      osc.start();
+      this.synthOscillators.push(osc);
+    });
+
+    if (this.masterAnalyser && this.splitter) {
+      this.synthGain.connect(this.masterAnalyser);
+      this.synthGain.connect(this.splitter);
+      this.synthGain.connect(monitorGain);
+      monitorGain.connect(ctx.destination);
+    }
+  }
+
+  public sampleFrame(params: CymaticEngineParams, deltaSeconds: number): CymaticTelemetryFrame {
+    if (!this.ctx || !this.masterAnalyser) {
+      return this.smoothedTelemetry;
+    }
+
+    this.masterAnalyser.getFloatFrequencyData(this.freqBuffer);
+    this.masterAnalyser.getFloatTimeDomainData(this.timeBuffer);
+
+    // 1. RMS & dBFS
+    let sumSq = 0;
+    for (let i = 0; i < this.timeBuffer.length; i++) {
+      const s = this.timeBuffer[i];
+      sumSq += s * s;
+    }
+    const rawRms = Math.sqrt(sumSq / this.timeBuffer.length);
+    const dbFS = rawRms > 1e-5 ? Math.max(-96, 20 * Math.log10(rawRms)) : -96;
+
+    // 2. Stereo-fasecoherentie (-1 .. +1) voor 4D-modulatie en mix-controle
+    let stereoCorr = 1;
+    if (this.leftAnalyser && this.rightAnalyser) {
+      this.leftAnalyser.getFloatTimeDomainData(this.leftTimeBuffer);
+      this.rightAnalyser.getFloatTimeDomainData(this.rightTimeBuffer);
+      let dot = 0;
+      let magL = 0;
+      let magR = 0;
+      for (let i = 0; i < this.leftTimeBuffer.length; i++) {
+        const l = this.leftTimeBuffer[i];
+        const r = this.rightTimeBuffer[i];
+        dot += l * r;
+        magL += l * l;
+        magR += r * r;
+      }
+      const denom = Math.sqrt(magL * magR);
+      stereoCorr = denom > 1e-6 ? Math.max(-1, Math.min(1, dot / denom)) : 1;
+    }
+
+    // 3. Frequentiebanden, Spectral Centroid & Parabolische Piekdetectie
+    const sampleRate = this.ctx.sampleRate;
+    const nyquist = sampleRate * 0.5;
+    const binCount = this.freqBuffer.length;
+    const hzPerBin = nyquist / binCount;
+
+    const bandEnergy = (minHz: number, maxHz: number): number => {
+      const start = Math.max(1, Math.floor(minHz / hzPerBin));
+      const end = Math.min(binCount - 1, Math.ceil(maxHz / hzPerBin));
+      if (end <= start) return 0;
+      let acc = 0;
+      for (let i = start; i <= end; i++) {
+        const norm = Math.max(0, (this.freqBuffer[i] + 95) / 89);
+        acc += norm * norm;
+      }
+      return Math.min(1, Math.sqrt(acc / (end - start + 1)) * 1.45);
+    };
+
+    const subBass = bandEnergy(20, 90);
+    const lowMid = bandEnergy(90, 350);
+    const highMid = bandEnergy(350, 2500);
+    const air = bandEnergy(2500, 16000);
+
+    let weightedHz = 0;
+    let totalMag = 0;
+    const minPeakBin = Math.max(2, Math.floor(32 / hzPerBin));
+    const maxPeakBin = Math.min(binCount - 3, Math.ceil(4200 / hzPerBin));
+
+    const candidates: { freq: number; amp: number }[] = [];
+
+    for (let i = minPeakBin; i <= maxPeakBin; i++) {
+      const db = this.freqBuffer[i];
+      const lin = Math.max(0, (db + 92) / 86);
+      const freqApprox = i * hzPerBin;
+      weightedHz += freqApprox * lin;
+      totalMag += lin;
+
+      if (
+        lin > 0.12 &&
+        db > this.freqBuffer[i - 1] &&
+        db > this.freqBuffer[i + 1]
+      ) {
+        // Parabolische interpolatie tussen naburige FFT-bins
+        const alpha = this.freqBuffer[i - 1];
+        const beta = db;
+        const gamma = this.freqBuffer[i + 1];
+        const denom = alpha - 2 * beta + gamma;
+        const p = Math.abs(denom) > 1e-5 ? 0.5 * ((alpha - gamma) / denom) : 0;
+        const exactFreq = (i + p) * hzPerBin;
+        candidates.push({ freq: exactFreq, amp: Math.min(1, Math.pow(lin, 1.25)) });
+      }
+    }
+
+    candidates.sort((a, b) => b.amp - a.amp);
+
+    // Selecteer top-4 harmonisch gescheiden pieken (voorkom dubbele bins rond één piek)
+    const selected: { freq: number; amp: number }[] = [];
+    for (const cand of candidates) {
+      const tooClose = selected.some(
+        (s) => Math.abs(s.freq - cand.freq) < Math.max(18, s.freq * 0.08)
+      );
+      if (!tooClose) {
+        selected.push(cand);
+        if (selected.length === 4) break;
+      }
+    }
+
+    const rawCentroid =
+      totalMag > 1e-4
+        ? Math.min(1, Math.max(0, Math.log2(Math.max(80, weightedHz / totalMag) / 80) / 7))
+        : this.smoothedTelemetry.spectralCentroid;
+
+    // 4. Asymmetrische Attack / Release smoothing (fysieke traagheid van water/zand)
+    const smooth = (prev: number, next: number): number => {
+      const k = next > prev ? params.attackSmoothing : params.releaseSmoothing;
+      return prev + (next - prev) * k;
+    };
+
+    const s = this.smoothedTelemetry;
+    s.rms = smooth(s.rms, Math.min(1, rawRms * 2.4));
+    s.dbFS = dbFS;
+    s.subBass = smooth(s.subBass, subBass);
+    s.lowMid = smooth(s.lowMid, lowMid);
+    s.highMid = smooth(s.highMid, highMid);
+    s.air = smooth(s.air, air);
+    s.spectralCentroid = smooth(s.spectralCentroid, rawCentroid);
+    s.stereoCoherence = s.stereoCoherence + (stereoCorr - s.stereoCoherence) * 0.15;
+
+    // 5. Vertaal frequenties (Hz) naar continue cymatische modus-getallen (n, m, p)
+    for (let idx = 0; idx < 4; idx++) {
+      const target = selected[idx];
+      const prevPeak = s.peaks[idx];
+
+      if (target) {
+        const midiExact = 69 + 12 * Math.log2(target.freq / 440);
+        const midiRounded = Math.round(midiExact);
+        const cents = Math.round((midiExact - midiRounded) * 100);
+        const octave = Math.floor(midiRounded / 12) - 1;
+        const noteName = `${NOTE_NAMES[((midiRounded % 12) + 12) % 12]}${octave}`;
+
+        // Logaritmische mapping van toonhoogte naar fysisch geloofwaardige plaat-modi
+        const pitchOctaves = Math.max(0, Math.log2(target.freq / 45));
+        const targetN = Math.min(12, Math.max(1, 1.5 + pitchOctaves * 1.45));
+        const targetM = Math.min(9, Math.max(1, 1.0 + pitchOctaves * 1.05));
+        const targetP = Math.min(8, Math.max(1, 1.0 + ((pitchOctaves * 1.3 + idx) % 6)));
+
+        prevPeak.frequencyHz =
+          prevPeak.frequencyHz === 0
+            ? target.freq
+            : prevPeak.frequencyHz + (target.freq - prevPeak.frequencyHz) * 0.22;
+        prevPeak.amplitude = smooth(prevPeak.amplitude, target.amp);
+        prevPeak.midiNote = midiRounded;
+        prevPeak.noteName = noteName;
+        prevPeak.centsOffset = cents;
+        prevPeak.modeN = prevPeak.modeN + (targetN - prevPeak.modeN) * 0.12;
+        prevPeak.modeM = prevPeak.modeM + (targetM - prevPeak.modeM) * 0.12;
+        prevPeak.modeP = prevPeak.modeP + (targetP - prevPeak.modeP) * 0.12;
+      } else {
+        prevPeak.amplitude = smooth(prevPeak.amplitude, 0);
+      }
+    }
+
+    // 6. Bereken 4D w-coördinaat uit tijdfase, klankkleur (centroid) en stereo-breedte
+    this.wPhaseAccumulator += deltaSeconds * (0.35 + s.rms * 1.4) * params.wModulationDepth;
+    const stereoWidth = 1 - s.stereoCoherence; // 0 = mono, >0 = breed stereo
+    const autoW =
+      Math.sin(this.wPhaseAccumulator) * 0.55 +
+      (s.spectralCentroid - 0.5) * 0.65 +
+      stereoWidth * 0.45;
+    s.wCoordinate = Math.max(
+      -1,
+      Math.min(1, params.manualWOffset + autoW * params.wModulationDepth)
+    );
+
+    return s;
+  }
+
+  private detachExternalNode(): void {
+    if (this.externalNode && this.masterAnalyser) {
+      try {
+        this.externalNode.disconnect(this.masterAnalyser);
+        if (this.splitter) this.externalNode.disconnect(this.splitter);
+      } catch {
+        // Negeer indien al ontkoppeld
+      }
+    }
+    this.externalNode = null;
+  }
+
+  private cleanupInternalSources(): void {
+    this.synthOscillators.forEach((osc) => {
+      try {
+        osc.stop();
+        osc.disconnect();
+      } catch {
+        // Reeds gestopt
+      }
+    });
+    this.synthOscillators = [];
+
+    if (this.synthGain) {
+      this.synthGain.disconnect();
+      this.synthGain = null;
+    }
+
+    if (this.micSource) {
+      this.micSource.disconnect();
+      this.micSource = null;
+    }
+
+    if (this.micStream) {
+      this.micStream.getTracks().forEach((t) => t.stop());
+      this.micStream = null;
+    }
+  }
+
+  private teardownGraph(): void {
+    this.detachExternalNode();
+    this.cleanupInternalSources();
+    this.masterAnalyser?.disconnect();
+    this.splitter?.disconnect();
+    this.leftAnalyser?.disconnect();
+    this.rightAnalyser?.disconnect();
+    if (this.ownsContext && this.ctx) {
+      void this.ctx.close();
+    }
+    this.ctx = null;
+  }
+
+  public dispose(): void {
+    this.teardownGraph();
+  }
+}
+
+3. src/plugins/cymatics/cymaticShaders.ts
+export const CYMATIC_VERTEX_SHADER = `#version 300 es
+precision highp float;
+
+out vec2 v_uv;
+
+void main() {
+  // Fullscreen triangle-strip zonder extra vertex-buffers
+  vec2 pos = vec2(
+    float((gl_VertexID & 1) * 2 - 1),
+    float(((gl_VertexID >> 1) & 1) * 2 - 1)
+  );
+  v_uv = pos * 0.5 + 0.5;
+  gl_Position = vec4(pos, 0.0, 1.0);
+}`.trim();
+
+export const CYMATIC_FRAGMENT_SHADER = `#version 300 es
+precision highp float;
+
+in vec2 v_uv;
+out vec4 fragColor;
+
+uniform vec2 u_resolution;
+uniform float u_time;
+
+uniform int u_dimension;  // 0 = 2D, 1 = 3D, 2 = 4D
+uniform int u_shape;      // 0 = Cirkel/Bol, 1 = Vierkant/Kubus
+uniform int u_medium;     // 0 = Chladni Zand, 1 = CymaScope Water, 2 = Harmonisch Plasma
+uniform int u_fourDMode;  // 0 = Hypersphere Slice, 1 = Spacetime Tunnel
+
+// .x = modeN, .y = modeM, .z = modeP, .w = amplitude
+uniform vec4 u_modes[4];
+// .x = subBass, .y = lowMid, .z = highMid, .w = air
+uniform vec4 u_bands;
+// .x = rms, .y = spectralCentroid, .z = stereoCoherence, .w = wCoordinate
+uniform vec4 u_telemetry;
+// .x = nodalSharpness, .y = harmonicMix, .z = zoom
+uniform vec3 u_params;
+// .x = pitch, .y = yaw
+uniform vec2 u_cameraRot;
+
+const float PI = 3.14159265359;
+
+// Exacte integrale Besselfunctie J_n(x) via 14-staps kwadratuur (stabiel voor alle modi)
+float besselJ(float n, float x) {
+  float sum = 0.0;
+  const int STEPS = 14;
+  float dt = PI / float(STEPS);
+  for (int i = 0; i < STEPS; i++) {
+    float tau = (float(i) + 0.5) * dt;
+    sum += cos(n * tau - x * sin(tau));
+  }
+  return sum / float(STEPS);
+}
+
+// Naadloze hoek-symmetrie zonder sprong bij +/- PI tijdens toonhoogte-overgangen
+float smoothAngularCos(float n, float theta) {
+  float n0 = floor(n);
+  float n1 = n0 + 1.0;
+  return mix(cos(n0 * theta), cos(n1 * theta), fract(n));
+}
+
+// Pseudo-random micro-korreltextuur voor Chladni-zand
+float hash21(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+
+// 2D Staand golfveld (Cirkel = Bessel-membraan, Vierkant = Chladni-plaat)
+float evalField2D(vec2 p, float phaseShift) {
+  float totalAmp = 0.001;
+  float field = 0.0;
+
+  // Rustsignaal als er nog geen audio speelt
+  bool silent = (u_modes[0].w + u_modes[1].w) < 0.015;
+
+  for (int i = 0; i < 4; i++) {
+    float weight = (i == 0) ? 1.0 : u_params.y * (1.0 - float(i) * 0.2);
+    float amp = silent
+      ? (i == 0 ? 0.35 : (i == 1 ? 0.18 : 0.0))
+      : u_modes[i].w * weight;
+
+    if (amp < 0.005) continue;
+
+    float n = silent ? (i == 0 ? 4.0 : 7.0) : u_modes[i].x;
+    float m = silent ? (i == 0 ? 2.5 : 4.0) : u_modes[i].y;
+    float osc = cos(phaseShift * (1.0 + float(i) * 0.35));
+
+    if (u_shape == 0) {
+      float r = length(p);
+      float theta = atan(p.y, p.x);
+      float k = (m * PI + n * 0.65);
+      float radial = besselJ(floor(n), k * r);
+      float angular = smoothAngularCos(n, theta);
+      field += amp * radial * angular * (0.82 + 0.18 * osc);
+    } else {
+      float termA = cos(n * PI * p.x) * cos(m * PI * p.y);
+      float termB = cos(m * PI * p.x) * cos(n * PI * p.y);
+      float signMix = sin(u_telemetry.w * PI * 0.5);
+      field += amp * (termA - mix(1.0, -1.0, signMix * 0.5 + 0.5) * termB);
+    }
+    totalAmp += amp;
+  }
+
+  return field / totalAmp;
+}
+
+// 3D & 4D Staand golfveld op (x, y, z, w)
+float evalField4D(vec3 p, float w, bool use4D) {
+  float totalAmp = 0.001;
+  float field = 0.0;
+  bool silent = (u_modes[0].w + u_modes[1].w) < 0.015;
+
+  for (int i = 0; i < 4; i++) {
+    float weight = (i == 0) ? 1.0 : u_params.y * (1.0 - float(i) * 0.22);
+    float amp = silent
+      ? (i == 0 ? 0.45 : (i == 1 ? 0.22 : 0.0))
+      : u_modes[i].w * weight;
+
+    if (amp < 0.005) continue;
+
+    float n = silent ? 3.0 + float(i) * 2.0 : u_modes[i].x * 0.72;
+    float m = silent ? 2.0 + float(i) * 1.5 : u_modes[i].y * 0.78;
+    float q = silent ? 2.5 + float(i) : u_modes[i].z * 0.75;
+
+    float cx = cos(n * PI * p.x);
+    float cy = cos(m * PI * p.y);
+    float cz = cos(q * PI * p.z);
+
+    float modeVal = cx * cy + cy * cz + cz * cx;
+
+    if (use4D) {
+      float cw = cos((n * 0.6 + m * 0.4) * PI * w);
+      float sw = sin((q * 0.7) * PI * w);
+      modeVal = modeVal * cw + (sin(n * PI * p.x) * sin(m * PI * p.y) + cz * cw) * sw;
+    }
+
+    field += amp * modeVal;
+    totalAmp += amp;
+  }
+
+  return field / totalAmp;
+}
+
+mat3 rotationMatrix(float pitch, float yaw) {
+  float cp = cos(pitch), sp = sin(pitch);
+  float cy = cos(yaw), sy = sin(yaw);
+  mat3 rx = mat3(1.0, 0.0, 0.0, 0.0, cp, -sp, 0.0, sp, cp);
+  mat3 ry = mat3(cy, 0.0, sy, 0.0, 1.0, 0.0, -sy, 0.0, cy);
+  return ry * rx;
+}
+
+vec3 studioPalette(float t, float centroid) {
+  // Studio 285 donkere rack-kleuren met cyaan/amber/smaragd accenten
+  vec3 deep = vec3(0.03, 0.06, 0.11);
+  vec3 cyan = vec3(0.16, 0.78, 0.96);
+  vec3 emerald = vec3(0.18, 0.92, 0.68);
+  vec3 amber = vec3(0.98, 0.66, 0.22);
+  vec3 mid = mix(cyan, emerald, clamp(centroid, 0.0, 1.0));
+  return mix(deep, mix(mid, amber, smoothstep(0.55, 1.0, t)), clamp(t, 0.0, 1.0));
+}
+
+vec3 render2DCymatics(vec2 uvCentered) {
+  vec2 p = uvCentered / max(0.45, u_params.z * 0.88);
+  float mask = (u_shape == 0)
+    ? smoothstep(1.02, 0.995, length(p))
+    : smoothstep(1.02, 0.995, max(abs(p.x), abs(p.y)));
+
+  float rim = (u_shape == 0)
+    ? smoothstep(0.018, 0.0, abs(length(p) - 1.0))
+    : smoothstep(0.018, 0.0, abs(max(abs(p.x), abs(p.y)) - 1.0));
+
+  if (mask <= 0.001) {
+    return vec3(0.025, 0.03, 0.045) + rim * vec3(0.12, 0.24, 0.34);
+  }
+
+  float phase = u_time * (1.8 + u_bands.x * 3.5);
+  float f = evalField2D(p, phase);
+
+  // Numerieke gradiënt voor water-normalen en scherpe uniforme knooplijndikte
+  float eps = 0.004;
+  float fx = evalField2D(p + vec2(eps, 0.0), phase) - f;
+  float fy = evalField2D(p + vec2(0.0, eps), phase) - f;
+  vec2 grad = vec2(fx, fy) / eps;
+  float gradMag = length(grad) + 0.15;
+
+  // Afstand tot knooplijn (f == 0) gecorrigeerd voor lokale steilheid
+  float nodalDist = abs(f) / (gradMag * 0.38);
+  float width = mix(0.24, 0.028, u_params.x);
+  float nodalLine = exp(-pow(nodalDist / width, 1.65));
+
+  vec3 col = vec3(0.03, 0.038, 0.055);
+
+  if (u_medium == 0) {
+    // Chladni-zand: korrels verzamelen zich op stille knooplijnen, trillen weg op buiken
+    float grain = hash21(floor(p * u_resolution.y * 0.45) + floor(u_time * 24.0) * step(0.12, abs(f)));
+    float sandDensity = nodalLine * (0.72 + 0.45 * grain);
+    float scatter = (1.0 - nodalLine) * grain * 0.14 * u_telemetry.x;
+    vec3 sandTint = mix(vec3(0.86, 0.89, 0.94), vec3(0.45, 0.88, 0.98), u_telemetry.y * 0.45);
+    col += (sandDensity + scatter) * sandTint;
+  } else if (u_medium == 1) {
+    // CymaScope-water: glanzende staande rimpels met Fresnel- en caustiekreflecties
+    float rippleHeight = f * (0.35 + u_telemetry.x * 0.85) * sin(u_time * 6.0);
+    vec3 normal = normalize(vec3(-grad * (0.32 + u_bands.x * 0.7), 1.0));
+    vec3 lightDir1 = normalize(vec3(0.45, 0.6, 0.85));
+    vec3 lightDir2 = normalize(vec3(-0.6, -0.35, 0.7));
+    float spec1 = pow(max(dot(reflect(-lightDir1, normal), vec3(0.0, 0.0, 1.0)), 0.0), 28.0);
+    float spec2 = pow(max(dot(reflect(-lightDir2, normal), vec3(0.0, 0.0, 1.0)), 0.0), 18.0);
+    float caustic = smoothstep(0.0, 0.8, abs(rippleHeight) * 2.2) + nodalLine * 0.35;
+
+    col = studioPalette(caustic * 0.75, u_telemetry.y);
+    col += spec1 * vec3(0.88, 0.96, 1.0) * 0.85;
+    col += spec2 * vec3(0.98, 0.68, 0.28) * (0.25 + u_bands.z * 0.45);
+  } else {
+    // Harmonisch Plasma: fase-positief vs. fase-negatief + heldere knoop-energie
+    vec3 posCol = vec3(0.14, 0.82, 0.98);
+    vec3 negCol = vec3(0.96, 0.46, 0.24);
+    float energy = clamp(abs(f) * 1.6, 0.0, 1.0);
+    col += mix(negCol, posCol, step(0.0, f)) * energy * (0.35 + u_telemetry.x * 0.65);
+    col += nodalLine * vec3(0.92, 0.97, 1.0) * 0.85;
+  }
+
+  return col * mask + rim * vec3(0.2, 0.55, 0.75);
+}
+
+vec3 renderSpacetimeTunnel4D(vec2 uvCentered) {
+  // 4D Tijd-ruimte sculptuur: 2D cymatische ringen gestapeld langs een vloeiende diepte-tijdas
+  float rScreen = length(uvCentered) / max(0.5, u_params.z * 0.9);
+  float angle = atan(uvCentered.y, uvCentered.x) + u_cameraRot.y * 0.4;
+
+  float depth = 1.0 / max(0.06, rScreen);
+  float timeSlice = depth * 0.35 - u_time * (0.85 + u_bands.x * 1.4);
+
+  vec2 virtualPlate = vec2(cos(angle), sin(angle)) * fract(timeSlice * 0.5);
+  float wave = evalField2D(virtualPlate, timeSlice * 2.4 + u_telemetry.w * PI);
+
+  float ringPulse = abs(sin(timeSlice * PI));
+  float nodal = exp(-abs(wave) * mix(4.0, 14.0, u_params.x));
+  float fog = smoothstep(0.04, 0.42, rScreen) * smoothstep(1.45, 0.65, rScreen);
+
+  vec3 col = studioPalette(nodal * 0.85 + ringPulse * 0.25, u_telemetry.y);
+  col += nodal * ringPulse * vec3(0.9, 0.96, 1.0) * 0.55;
+  return col * fog + vec3(0.02, 0.026, 0.04);
+}
+
+vec3 renderVolumetric3DAnd4D(vec2 uvCentered, bool is4D) {
+  mat3 rot = rotationMatrix(u_cameraRot.x, u_cameraRot.y);
+  float camDist = 2.65 / max(0.55, u_params.z);
+  vec3 ro = rot * vec3(0.0, 0.0, camDist);
+  vec3 rd = rot * normalize(vec3(uvCentered, -1.45));
+
+  // Straal-bol of straal-kamer intersectie (straal R = 1.05)
+  float R = 1.05;
+  float b = dot(ro, rd);
+  float c = dot(ro, ro) - R * R;
+  float h = b * b - c;
+
+  vec3 bg = vec3(0.024, 0.03, 0.045) + 0.03 * (1.0 - length(uvCentered));
+  if (h < 0.0) return bg;
+
+  float sqrtH = sqrt(h);
+  float tNear = max(0.0, -b - sqrtH);
+  float tFar = -b + sqrtH;
+
+  const int STEPS = 52;
+  float dt = (tFar - tNear) / float(STEPS);
+  float t = tNear;
+
+  vec3 accumCol = vec3(0.0);
+  float accumAlpha = 0.0;
+  float shellSharpness = mix(5.0, 22.0, u_params.x);
+  float wSlice = u_telemetry.w + sin(u_time * 0.45) * 0.08;
+
+  for (int i = 0; i < STEPS; i++) {
+    vec3 pos = ro + rd * (t + 0.5 * dt);
+
+    // Optioneel vierkant/kubisch begrenzingsvolume
+    bool inside = (u_shape == 0)
+      ? (length(pos) <= 1.0)
+      : (max(max(abs(pos.x), abs(pos.y)), abs(pos.z)) <= 0.78);
+
+    if (inside) {
+      float val = evalField4D(pos, wSlice, is4D);
+      float density = exp(-abs(val) * shellSharpness);
+
+      if (density > 0.04) {
+        float radialNorm = length(pos);
+        vec3 sampleCol;
+        if (u_medium == 0) {
+          sampleCol = mix(vec3(0.82, 0.87, 0.95), vec3(0.32, 0.86, 0.98), radialNorm);
+        } else if (u_medium == 1) {
+          sampleCol = studioPalette(1.0 - radialNorm * 0.65, u_telemetry.y);
+        } else {
+          sampleCol = mix(
+            vec3(0.15, 0.82, 0.98),
+            vec3(0.98, 0.58, 0.22),
+            clamp(radialNorm * 0.85 + val * 0.5, 0.0, 1.0)
+          );
+        }
+
+        float alpha = density * dt * (1.85 + u_telemetry.x * 2.1);
+        accumCol += (1.0 - accumAlpha) * sampleCol * alpha * 1.45;
+        accumAlpha += (1.0 - accumAlpha) * alpha;
+        if (accumAlpha > 0.96) break;
+      }
+    }
+    t += dt;
+  }
+
+  // Subtiele glazen resonantierand rond de 3D/4D-bol
+  vec3 hitNormal = normalize(ro + rd * tNear);
+  float fresnel = pow(1.0 - abs(dot(hitNormal, -rd)), 3.5);
+  vec3 rimGlow = fresnel * vec3(0.18, 0.58, 0.82) * 0.42;
+
+  return mix(bg, accumCol, accumAlpha) + rimGlow;
+}
+
+void main() {
+  vec2 aspectUV = (v_uv - 0.5) * 2.0;
+  aspectUV.x *= u_resolution.x / max(1.0, u_resolution.y);
+
+  vec3 color;
+  if (u_dimension == 0) {
+    color = render2DCymatics(aspectUV);
+  } else if (u_dimension == 1) {
+    color = renderVolumetric3DAnd4D(aspectUV, false);
+  } else {
+    if (u_fourDMode == 1) {
+      color = renderSpacetimeTunnel4D(aspectUV);
+    } else {
+      color = renderVolumetric3DAnd4D(aspectUV, true);
+    }
+  }
+
+  // Zachte filmische tonemapping
+  color = color / (1.0 + color * 0.32);
+  color = pow(max(color, vec3(0.0)), vec3(0.92));
+
+  fragColor = vec4(color, 1.0);
+}`.trim();
+
+4. src/plugins/cymatics/CymaticWebGLRenderer.ts
+import { CYMATIC_FRAGMENT_SHADER, CYMATIC_VERTEX_SHADER } from './cymaticShaders';
+import { CymaticEngineParams, CymaticTelemetryFrame } from './cymaticTypes';
+
+export class CymaticWebGLRenderer {
+  private canvas: HTMLCanvasElement;
+  private gl: WebGL2RenderingContext | null = null;
+  private program: WebGLProgram | null = null;
+  private vao: WebGLVertexArrayObject | null = null;
+
+  private uniforms: Record<string, WebGLUniformLocation | null> = {};
+  private cameraPitch = 0.38;
+  private cameraYaw = -0.52;
+  private startTime = performance.now();
+
+  constructor(canvas: HTMLCanvasElement) {
+    this.canvas = canvas;
+    this.initGL();
+  }
+
+  private initGL(): void {
+    const gl = this.canvas.getContext('webgl2', {
+      antialias: true,
+      alpha: false,
+      preserveDrawingBuffer: true, // Maakt PNG-snapshots vanuit Studio 285 mogelijk
+      powerPreference: 'high-performance',
+    });
+
+    if (!gl) {
+      console.error('[Studio 285 Cymatics] WebGL2 is niet beschikbaar in deze browser.');
+      return;
+    }
+
+    this.gl = gl;
+
+    const vs = this.compileShader(gl, gl.VERTEX_SHADER, CYMATIC_VERTEX_SHADER);
+    const fs = this.compileShader(gl, gl.FRAGMENT_SHADER, CYMATIC_FRAGMENT_SHADER);
+    if (!vs || !fs) return;
+
+    const program = gl.createProgram();
+    if (!program) return;
+
+    gl.attachShader(program, vs);
+    gl.attachShader(program, fs);
+    gl.linkProgram(program);
+
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      console.error('[Studio 285 Cymatics] Shader link fout:', gl.getProgramInfoLog(program));
+      gl.deleteProgram(program);
+      return;
+    }
+
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+
+    this.program = program;
+    this.vao = gl.createVertexArray();
+
+    const uniformNames = [
+      'u_resolution',
+      'u_time',
+      'u_dimension',
+      'u_shape',
+      'u_medium',
+      'u_fourDMode',
+      'u_modes[0]',
+      'u_modes[1]',
+      'u_modes[2]',
+      'u_modes[3]',
+      'u_bands',
+      'u_telemetry',
+      'u_params',
+      'u_cameraRot',
+    ];
+
+    uniformNames.forEach((name) => {
+      this.uniforms[name] = gl.getUniformLocation(program, name);
+    });
+  }
+
+  private compileShader(
+    gl: WebGL2RenderingContext,
+    type: number,
+    source: string
+  ): WebGLShader | null {
+    const shader = gl.createShader(type);
+    if (!shader) return null;
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      console.error('[Studio 285 Cymatics] GLSL compileerfout:', gl.getShaderInfoLog(shader));
+      gl.deleteShader(shader);
+      return null;
+    }
+    return shader;
+  }
+
+  public rotateCamera(deltaYaw: number, deltaPitch: number): void {
+    this.cameraYaw += deltaYaw;
+    this.cameraPitch = Math.max(-1.45, Math.min(1.45, this.cameraPitch + deltaPitch));
+  }
+
+  public resetCamera(): void {
+    this.cameraPitch = 0.38;
+    this.cameraYaw = -0.52;
+  }
+
+  public render(
+    telemetry: CymaticTelemetryFrame,
+    params: CymaticEngineParams,
+    deltaSeconds: number
+  ): void {
+    const gl = this.gl;
+    if (!gl || !this.program || !this.vao) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const displayWidth = Math.max(1, Math.floor(this.canvas.clientWidth * dpr));
+    const displayHeight = Math.max(1, Math.floor(this.canvas.clientHeight * dpr));
+
+    if (this.canvas.width !== displayWidth || this.canvas.height !== displayHeight) {
+      this.canvas.width = displayWidth;
+      this.canvas.height = displayHeight;
+    }
+
+    if (params.autoRotate3D && params.dimension !== '2D') {
+      this.cameraYaw += deltaSeconds * (0.22 + telemetry.rms * 0.45);
+    }
+
+    gl.viewport(0, 0, displayWidth, displayHeight);
+    gl.useProgram(this.program);
+    gl.bindVertexArray(this.vao);
+
+    const elapsed = (performance.now() - this.startTime) * 0.001;
+    const dimIndex = params.dimension === '2D' ? 0 : params.dimension === '3D' ? 1 : 2;
+    const shapeIndex = params.shape === 'circle' ? 0 : 1;
+    const mediumIndex = params.medium === 'sand' ? 0 : params.medium === 'water' ? 1 : 2;
+    const fourDIndex = params.fourDMode === 'hypersphere-slice' ? 0 : 1;
+
+    gl.uniform2f(this.uniforms['u_resolution'], displayWidth, displayHeight);
+    gl.uniform1f(this.uniforms['u_time'], elapsed);
+    gl.uniform1i(this.uniforms['u_dimension'], dimIndex);
+    gl.uniform1i(this.uniforms['u_shape'], shapeIndex);
+    gl.uniform1i(this.uniforms['u_medium'], mediumIndex);
+    gl.uniform1i(this.uniforms['u_fourDMode'], fourDIndex);
+
+    for (let i = 0; i < 4; i++) {
+      const p = telemetry.peaks[i];
+      gl.uniform4f(this.uniforms[`u_modes[${i}]`], p.modeN, p.modeM, p.modeP, p.amplitude);
+    }
+
+    gl.uniform4f(
+      this.uniforms['u_bands'],
+      telemetry.subBass,
+      telemetry.lowMid,
+      telemetry.highMid,
+      telemetry.air
+    );
+
+    gl.uniform4f(
+      this.uniforms['u_telemetry'],
+      telemetry.rms,
+      telemetry.spectralCentroid,
+      telemetry.stereoCoherence,
+      telemetry.wCoordinate
+    );
+
+    gl.uniform3f(
+      this.uniforms['u_params'],
+      params.nodalSharpness,
+      params.harmonicMix,
+      params.zoom
+    );
+
+    gl.uniform2f(this.uniforms['u_cameraRot'], this.cameraPitch, this.cameraYaw);
+
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.bindVertexArray(null);
+  }
+
+  public exportSnapshotPNG(filename = 'studio-285-cymatics.png'): void {
+    const dataUrl = this.canvas.toDataURL('image/png');
+    const link = document.createElement('a');
+    link.download = filename;
+    link.href = dataUrl;
+    link.click();
+  }
+
+  public dispose(): void {
+    const gl = this.gl;
+    if (!gl) return;
+    if (this.vao) gl.deleteVertexArray(this.vao);
+    if (this.program) gl.deleteProgram(this.program);
+    this.gl = null;
+  }
+}
+
+5. src/plugins/cymatics/CymaticStudioPlugin.tsx
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Activity,
+  Box,
+  Camera,
+  Circle,
+  Disc,
+  Layers,
+  Maximize2,
+  Mic,
+  Minimize2,
+  Power,
+  Radio,
+  RotateCcw,
+  Sliders,
+  Sparkles,
+  Square,
+  Waves,
+} from 'lucide-react';
+import { CymaticAudioAnalyzer } from './CymaticAudioAnalyzer';
+import {
+  AudioSourceMode,
+  CymaticDimension,
+  CymaticEngineParams,
+  CymaticMedium,
+  CymaticPlateShape,
+  CymaticTelemetryFrame,
+  FourDMode,
+  STUDIO_285_CYMATIC_PRESETS,
+} from './cymaticTypes';
+import { CymaticWebGLRenderer } from './CymaticWebGLRenderer';
+
+export interface CymaticStudioPluginProps {
+  /** Bestaande AudioContext uit JD Studio 285 */
+  audioContext?: AudioContext | null;
+  /** Master Bus, Limiter of Track Mixer AudioNode om niet-destructief af te tappen */
+  sourceNode?: AudioNode | null;
+  /** Naam van het huidige kanaal in het Studio 285 Mixer Rack */
+  trackLabel?: string;
+  /** Standaard preset-ID bij laden */
+  initialPresetId?: string;
+  className?: string;
+}
+
+export const CymaticStudioPlugin: React.FC<CymaticStudioPluginProps> = ({
+  audioContext = null,
+  sourceNode = null,
+  trackLabel = 'Master · Glue & Limiter',
+  initialPresetId = 'jd-vocal-cymascope',
+  className = '',
+}) => {
+  const initialPreset =
+    STUDIO_285_CYMATIC_PRESETS.find((p) => p.id === initialPresetId) ??
+    STUDIO_285_CYMATIC_PRESETS[0];
+
+  const [activePresetId, setActivePresetId] = useState<string>(initialPreset.id);
+  const [params, setParams] = useState<CymaticEngineParams>(initialPreset.params);
+  const [sourceMode, setSourceMode] = useState<AudioSourceMode>(
+    sourceNode ? 'daw-bus' : 'test-synth'
+  );
+  const [testSynthHz, setTestSynthHz] = useState<number>(220);
+  const [bypassed, setBypassed] = useState<boolean>(false);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const [showRackControls, setShowRackControls] = useState<boolean>(true);
+  const [statusError, setStatusError] = useState<string | null>(null);
+
+  const [hud, setHud] = useState<{
+    note: string;
+    freqHz: number;
+    dbFS: number;
+    coherence: number;
+    modesLabel: string;
+    wCoord: number;
+    bands: [number, number, number, number];
+  }>({
+    note: '—',
+    freqHz: 0,
+    dbFS: -96,
+    coherence: 1,
+    modesLabel: 'n:3.0 · m:2.0 · p:2.0',
+    wCoord: 0,
+    bands: [0, 0, 0, 0],
+  });
+
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const analyzerRef = useRef<CymaticAudioAnalyzer | null>(null);
+  const rendererRef = useRef<CymaticWebGLRenderer | null>(null);
+  const paramsRef = useRef<CymaticEngineParams>(params);
+  const bypassedRef = useRef<boolean>(bypassed);
+  const pointerDragRef = useRef<{ active: boolean; lastX: number; lastY: number }>({
+    active: false,
+    lastX: 0,
+    lastY: 0,
+  });
+
+  paramsRef.current = params;
+  bypassedRef.current = bypassed;
+
+  // Initialiseer Audio Analyzer + WebGL2 Renderer + Render-loop
+  useEffect(() => {
+    if (!canvasRef.current) return;
+
+    const analyzer = new CymaticAudioAnalyzer();
+    const renderer = new CymaticWebGLRenderer(canvasRef.current);
+    analyzerRef.current = analyzer;
+    rendererRef.current = renderer;
+
+    let rafId = 0;
+    let lastTime = performance.now();
+    let hudThrottle = 0;
+
+    const loop = (now: number) => {
+      const dt = Math.min(0.1, (now - lastTime) * 0.001);
+      lastTime = now;
+
+      if (!bypassedRef.current) {
+        const frame: CymaticTelemetryFrame = analyzer.sampleFrame(paramsRef.current, dt);
+        renderer.render(frame, paramsRef.current, dt);
+
+        hudThrottle += dt;
+        if (hudThrottle >= 0.065) {
+          hudThrottle = 0;
+          const root = frame.peaks[0];
+          setHud({
+            note: root.amplitude > 0.06 ? root.noteName : '—',
+            freqHz: root.amplitude > 0.06 ? Math.round(root.frequencyHz * 10) / 10 : 0,
+            dbFS: Math.round(frame.dbFS * 10) / 10,
+            coherence: Math.round(frame.stereoCoherence * 100) / 100,
+            modesLabel: `n:${root.modeN.toFixed(1)} · m:${root.modeM.toFixed(1)} · p:${root.modeP.toFixed(1)}`,
+            wCoord: Math.round(frame.wCoordinate * 100) / 100,
+            bands: [frame.subBass, frame.lowMid, frame.highMid, frame.air],
+          });
+        }
+      }
+
+      rafId = requestAnimationFrame(loop);
+    };
+
+    rafId = requestAnimationFrame(loop);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      renderer.dispose();
+      analyzer.dispose();
+    };
+  }, []);
+
+  // Koppel DAW AudioContext / SourceNode zodra deze vanuit Studio 285 binnenkomt
+  useEffect(() => {
+    const analyzer = analyzerRef.current;
+    if (!analyzer) return;
+
+    if (sourceMode === 'daw-bus' && audioContext) {
+      analyzer.attachDAWBus(audioContext, sourceNode);
+    }
+  }, [audioContext, sourceNode, sourceMode]);
+
+  const handleSourceSwitch = useCallback(
+    async (nextMode: AudioSourceMode) => {
+      setStatusError(null);
+      setSourceMode(nextMode);
+      try {
+        await analyzerRef.current?.setSourceMode(
+          nextMode,
+          audioContext,
+          sourceNode,
+          testSynthHz
+        );
+      } catch (err) {
+        setStatusError(
+          err instanceof Error ? err.message : 'Kon audiobron niet activeren.'
+        );
+      }
+    },
+    [audioContext, sourceNode, testSynthHz]
+  );
+
+  const applyPreset = (presetId: string) => {
+    const found = STUDIO_285_CYMATIC_PRESETS.find((p) => p.id === presetId);
+    if (!found) return;
+    setActivePresetId(found.id);
+    setParams(found.params);
+  };
+
+  const updateParam = <K extends keyof CymaticEngineParams>(
+    key: K,
+    value: CymaticEngineParams[K]
+  ) => {
+    setParams((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const toggleFullscreen = async () => {
+    if (!containerRef.current) return;
+    if (!document.fullscreenElement) {
+      await containerRef.current.requestFullscreen();
+      setIsFullscreen(true);
+    } else {
+      await document.exitFullscreen();
+      setIsFullscreen(false);
+    }
+  };
+
+  const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    pointerDragRef.current = { active: true, lastX: e.clientX, lastY: e.clientY };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!pointerDragRef.current.active) return;
+    const dx = e.clientX - pointerDragRef.current.lastX;
+    const dy = e.clientY - pointerDragRef.current.lastY;
+    pointerDragRef.current.lastX = e.clientX;
+    pointerDragRef.current.lastY = e.clientY;
+    rendererRef.current?.rotateCamera(dx * 0.008, dy * 0.008);
+  };
+
+  const onPointerUp = () => {
+    pointerDragRef.current.active = false;
+  };
+
+  const onWheel = (e: React.WheelEvent<HTMLCanvasElement>) => {
+    const nextZoom = Math.max(0.6, Math.min(2.2, params.zoom - e.deltaY * 0.001));
+    updateParam('zoom', Math.round(nextZoom * 100) / 100);
+  };
+
+  return (
+    <div
+      ref={containerRef}
+      className={`flex flex-col rounded-xl border border-white/10 bg-[#090b10] text-slate-100 shadow-2xl overflow-hidden select-none ${className}`}
+    >
+      {/* STUDIO 285 RACK HEADER */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#0d1017] px-4 py-2.5">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setBypassed((b) => !b)}
+            title={bypassed ? 'Activeer plug-in' : 'Bypass plug-in'}
+            className={`flex h-7 w-7 items-center justify-center rounded-md border transition ${
+              bypassed
+                ? 'border-white/10 bg-white/5 text-slate-500'
+                : 'border-cyan-400/40 bg-cyan-500/15 text-cyan-300 shadow-[0_0_12px_rgba(34,211,238,0.25)]'
+            }`}
+          >
+            <Power className="h-3.5 w-3.5" />
+          </button>
+
+          <div>
+            <div className="flex items-center gap-2 text-[10px] font-semibold tracking-[0.18em] text-cyan-400/90 uppercase">
+              <span>STUDIO 285 · BUILT-IN PLUGIN</span>
+              <span className="text-white/20">•</span>
+              <span className="text-slate-400">{trackLabel}</span>
+            </div>
+            <div className="text-sm font-semibold tracking-tight text-white">
+              Cymatic Resonance Engine · 2D / 3D / 4D
+            </div>
+          </div>
+        </div>
+
+        {/* Preset & Bron Selectie */}
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={activePresetId}
+            onChange={(e) => applyPreset(e.target.value)}
+            className="rounded-md border border-white/10 bg-[#131824] px-2.5 py-1.5 text-xs font-medium text-slate-200 outline-none focus:border-cyan-400/60"
+          >
+            {STUDIO_285_CYMATIC_PRESETS.map((preset) => (
+              <option key={preset.id} value={preset.id}>
+                {preset.name}
+              </option>
+            ))}
+          </select>
+
+          <div className="flex rounded-md border border-white/10 bg-[#111520] p-0.5 text-xs">
+            <button
+              type="button"
+              onClick={() => void handleSourceSwitch('daw-bus')}
+              className={`flex items-center gap-1.5 rounded px-2.5 py-1 transition ${
+                sourceMode === 'daw-bus'
+                  ? 'bg-cyan-500/20 text-cyan-300'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <Radio className="h-3 w-3" />
+              <span>DAW Bus</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleSourceSwitch('vocal-mic')}
+              className={`flex items-center gap-1.5 rounded px-2.5 py-1 transition ${
+                sourceMode === 'vocal-mic'
+                  ? 'bg-emerald-500/20 text-emerald-300'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <Mic className="h-3 w-3" />
+              <span>Vocal Mic</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleSourceSwitch('test-synth')}
+              className={`flex items-center gap-1.5 rounded px-2.5 py-1 transition ${
+                sourceMode === 'test-synth'
+                  ? 'bg-amber-500/20 text-amber-300'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <Waves className="h-3 w-3" />
+              <span>Test Synth</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => rendererRef.current?.exportSnapshotPNG()}
+            title="Exporteer PNG Snapshot"
+            className="rounded-md border border-white/10 bg-white/5 p-1.5 text-slate-300 hover:bg-white/10"
+          >
+            <Camera className="h-3.5 w-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowRackControls((s) => !s)}
+            title="Toon/verberg DSP-parameters"
+            className={`rounded-md border p-1.5 transition ${
+              showRackControls
+                ? 'border-cyan-400/40 bg-cyan-500/15 text-cyan-300'
+                : 'border-white/10 bg-white/5 text-slate-300'
+            }`}
+          >
+            <Sliders className="h-3.5 w-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void toggleFullscreen()}
+            title="Volledig scherm"
+            className="rounded-md border border-white/10 bg-white/5 p-1.5 text-slate-300 hover:bg-white/10"
+          >
+            {isFullscreen ? (
+              <Minimize2 className="h-3.5 w-3.5" />
+            ) : (
+              <Maximize2 className="h-3.5 w-3.5" />
+            )}
+          </button>
+        </div>
+      </div>
+
+      {statusError && (
+        <div className="border-b border-rose-500/30 bg-rose-950/50 px-4 py-1.5 text-xs text-rose-200">
+          {statusError}
+        </div>
+      )}
+
+      {/* WEBGL2 VIEWPORT MET STUDIO TELEMETRIE HUD */}
+      <div className="relative min-h-[380px] flex-1 bg-[#06080c]">
+        <canvas
+          ref={canvasRef}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+          onWheel={onWheel}
+          className="h-full min-h-[380px] w-full cursor-grab active:cursor-grabbing"
+        />
+
+        {/* Linksboven: Dimensie & Plaatvorm Schakelaars */}
+        <div className="pointer-events-auto absolute top-3 left-3 flex flex-wrap items-center gap-2">
+          <div className="flex rounded-lg border border-white/10 bg-black/65 p-1 backdrop-blur-md">
+            {(['2D', '3D', '4D'] as CymaticDimension[]).map((dim) => (
+              <button
+                key={dim}
+                type="button"
+                onClick={() => updateParam('dimension', dim)}
+                className={`flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                  params.dimension === dim
+                    ? 'bg-cyan-500/25 text-cyan-200 shadow-inner'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                {dim === '2D' && <Disc className="h-3 w-3" />}
+                {dim === '3D' && <Box className="h-3 w-3" />}
+                {dim === '4D' && <Sparkles className="h-3 w-3" />}
+                <span>{dim}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="flex rounded-lg border border-white/10 bg-black/65 p-1 backdrop-blur-md">
+            {(['circle', 'square'] as CymaticPlateShape[]).map((shape) => (
+              <button
+                key={shape}
+                type="button"
+                onClick={() => updateParam('shape', shape)}
+                className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs transition ${
+                  params.shape === shape
+                    ? 'bg-white/15 text-white'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                {shape === 'circle' ? (
+                  <Circle className="h-3 w-3" />
+                ) : (
+                  <Square className="h-3 w-3" />
+                )}
+                <span>{shape === 'circle' ? 'Cirkel' : 'Vierkant'}</span>
+              </button>
+            ))}
+          </div>
+
+          {params.dimension === '4D' && (
+            <div className="flex rounded-lg border border-amber-400/25 bg-black/65 p-1 backdrop-blur-md">
+              {(
+                [
+                  ['hypersphere-slice', 'Hypersfeer Slice (w)'],
+                  ['spacetime-tunnel', 'Tijd-Ruimte Tunnel'],
+                ] as [FourDMode, string][]
+              ).map(([m, label]) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => updateParam('fourDMode', m)}
+                  className={`rounded-md px-2 py-1 text-[11px] font-medium transition ${
+                    params.fourDMode === m
+                      ? 'bg-amber-500/25 text-amber-200'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Rechtsboven: Live Harmonische & Fase Telemetrie */}
+        <div className="pointer-events-none absolute top-3 right-3 flex flex-col items-end gap-1.5 rounded-lg border border-white/10 bg-black/65 px-3 py-2 font-mono text-[11px] backdrop-blur-md">
+          <div className="flex items-center gap-2">
+            <Activity className="h-3.5 w-3.5 text-cyan-400" />
+            <span className="font-bold text-white">{hud.note}</span>
+            <span className="text-cyan-300">
+              {hud.freqHz > 0 ? `${hud.freqHz} Hz` : 'Wacht op signaal'}
+            </span>
+          </div>
+          <div className="text-slate-400">{hud.modesLabel}</div>
+          <div className="flex items-center gap-3 text-[10px] text-slate-400">
+            <span>LVL {hud.dbFS} dBFS</span>
+            <span>PHASE {hud.coherence.toFixed(2)}</span>
+            {params.dimension === '4D' && (
+              <span className="text-amber-300">w:{hud.wCoord.toFixed(2)}</span>
+            )}
+          </div>
+        </div>
+
+        {/* Linksonder: 4-Bands Energie-indicatoren */}
+        <div className="pointer-events-none absolute bottom-3 left-3 flex items-end gap-1.5 rounded-lg border border-white/10 bg-black/60 px-2.5 py-2 backdrop-blur-md">
+          {(['SUB', 'LOW', 'MID', 'AIR'] as const).map((label, idx) => (
+            <div key={label} className="flex flex-col items-center gap-1">
+              <div className="flex h-10 w-2.5 items-end overflow-hidden rounded-sm bg-white/10">
+                <div
+                  className="w-full bg-gradient-to-t from-cyan-500 via-emerald-400 to-amber-300 transition-all duration-75"
+                  style={{ height: `${Math.round(hud.bands[idx] * 100)}%` }}
+                />
+              </div>
+              <span className="font-mono text-[9px] text-slate-400">{label}</span>
+            </div>
+          ))}
+        </div>
+
+        {/* Rechtsonder: Camera reset voor 3D/4D */}
+        {params.dimension !== '2D' && (
+          <button
+            type="button"
+            onClick={() => rendererRef.current?.resetCamera()}
+            className="absolute right-3 bottom-3 flex items-center gap-1.5 rounded-lg border border-white/10 bg-black/65 px-2.5 py-1.5 text-[11px] text-slate-300 backdrop-blur-md hover:text-white"
+          >
+            <RotateCcw className="h-3 w-3" />
+            <span>Reset 3D-camera</span>
+          </button>
+        )}
+      </div>
+
+      {/* ONDERSTE RACK: MEDIUM & FYSISCHE DSP-PARAMETERS */}
+      {showRackControls && (
+        <div className="grid grid-cols-1 gap-4 border-t border-white/10 bg-[#0c0f16] p-4 md:grid-cols-4">
+          {/* Kolom 1: Medium & Test-frequentie */}
+          <div className="flex flex-col justify-between gap-3">
+            <div>
+              <span className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                <Layers className="h-3 w-3 text-cyan-400" />
+                Fysisch Medium
+              </span>
+              <div className="grid grid-cols-3 gap-1 rounded-lg border border-white/10 bg-[#121722] p-1 text-xs">
+                {(
+                  [
+                    ['sand', 'Zand'],
+                    ['water', 'Water'],
+                    ['plasma', 'Plasma'],
+                  ] as [CymaticMedium, string][]
+                ).map(([med, label]) => (
+                  <button
+                    key={med}
+                    type="button"
+                    onClick={() => updateParam('medium', med)}
+                    className={`rounded py-1 font-medium transition ${
+                      params.medium === med
+                        ? 'bg-cyan-500/20 text-cyan-200'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {sourceMode === 'test-synth' && (
+              <div>
+                <div className="mb-1 flex justify-between text-[11px] text-slate-400">
+                  <span>Test-akkoord Grondtoon</span>
+                  <span className="font-mono text-amber-300">{testSynthHz} Hz</span>
+                </div>
+                <input
+                  type="range"
+                  min={55}
+                  max={880}
+                  step={1}
+                  value={testSynthHz}
+                  onChange={(e) => {
+                    const hz = Number(e.target.value);
+                    setTestSynthHz(hz);
+                    analyzerRef.current?.updateTestSynthFrequency(hz);
+                  }}
+                  className="w-full accent-amber-400"
+                />
+              </div>
+            )}
+          </div>
+
+          {/* Kolom 2: Knooplijn-scherpte & Boventonen */}
+          <div className="flex flex-col gap-3">
+            <div>
+              <div className="mb-1 flex justify-between text-[11px] text-slate-400">
+                <span>Knooplijn-focus (Resonantie Q)</span>
+                <span className="font-mono text-cyan-300">
+                  {Math.round(params.nodalSharpness * 100)}%
+                </span>
+              </div>
+              <input
+                type="range"
+                min={0.2}
+                max={1.0}
+                step={0.01}
+                value={params.nodalSharpness}
+                onChange={(e) => updateParam('nodalSharpness', Number(e.target.value))}
+                className="w-full accent-cyan-400"
+              />
+            </div>
+
+            <div>
+              <div className="mb-1 flex justify-between text-[11px] text-slate-400">
+                <span>Boventoon-complexiteit (Akkoord)</span>
+                <span className="font-mono text-cyan-300">
+                  {Math.round(params.harmonicMix * 100)}%
+                </span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.01}
+                value={params.harmonicMix}
+                onChange={(e) => updateParam('harmonicMix', Number(e.target.value))}
+                className="w-full accent-cyan-400"
+              />
+            </div>
+          </div>
+
+          {/* Kolom 3: Attack & Release Demping */}
+          <div className="flex flex-col gap-3">
+            <div>
+              <div className="mb-1 flex justify-between text-[11px] text-slate-400">
+                <span>Attack-respons (Transiënten)</span>
+                <span className="font-mono text-emerald-300">
+                  {Math.round(params.attackSmoothing * 100)}%
+                </span>
+              </div>
+              <input
+                type="range"
+                min={0.04}
+                max={0.6}
+                step={0.01}
+                value={params.attackSmoothing}
+                onChange={(e) => updateParam('attackSmoothing', Number(e.target.value))}
+                className="w-full accent-emerald-400"
+              />
+            </div>
+
+            <div>
+              <div className="mb-1 flex justify-between text-[11px] text-slate-400">
+                <span>Release-uitsterving (Traagheid)</span>
+                <span className="font-mono text-emerald-300">
+                  {Math.round(params.releaseSmoothing * 100)}%
+                </span>
+              </div>
+              <input
+                type="range"
+                min={0.02}
+                max={0.35}
+                step={0.01}
+                value={params.releaseSmoothing}
+                onChange={(e) => updateParam('releaseSmoothing', Number(e.target.value))}
+                className="w-full accent-emerald-400"
+              />
+            </div>
+          </div>
+
+          {/* Kolom 4: 4D As & Ruimtelijke Opties */}
+          <div className="flex flex-col gap-3">
+            <div>
+              <div className="mb-1 flex justify-between text-[11px] text-slate-400">
+                <span>4D Fase- & Stereo-modulatie</span>
+                <span className="font-mono text-amber-300">
+                  {Math.round(params.wModulationDepth * 100)}%
+                </span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.01}
+                value={params.wModulationDepth}
+                onChange={(e) => updateParam('wModulationDepth', Number(e.target.value))}
+                className="w-full accent-amber-400"
+              />
+            </div>
+
+            <div className="flex items-center justify-between pt-1">
+              <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={params.autoRotate3D}
+                  onChange={(e) => updateParam('autoRotate3D', e.target.checked)}
+                  className="rounded border-white/20 bg-black accent-cyan-400"
+                />
+                <span>Auto-orbit in 3D / 4D</span>
+              </label>
+
+              <span className="font-mono text-[11px] text-slate-500">
+                Zoom {params.zoom.toFixed(2)}x
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default CymaticStudioPlugin;
+
+6. src/plugins/cymatics/index.ts & Integratie in studio.jamaldrenthe.com
+Exporteer alles via één barrel-bestand zodat zowel Studio-285-Visuals als de hoofdapplicatie van JD Studio 285 de module schoon kunnen importeren:
+// src/plugins/cymatics/index.ts
+export * from './cymaticTypes';
+export * from './CymaticAudioAnalyzer';
+export * from './CymaticWebGLRenderer';
+export * from './CymaticStudioPlugin';
+
+In het Mixer Rack of het Master · Glue & Limiter-paneel van studio.jamaldrenthe.com geef je simpelweg de gedeelde AudioContext en de gewenste bus-node (bijvoorbeeld de master-output of een individuele vocal-track) mee:
+import { CymaticStudioPlugin } from '@/plugins/cymatics';
+
+export function MasterVisualizerSlot({
+  audioContext,
+  masterBusNode,
+}: {
+  audioContext: AudioContext;
+  masterBusNode: AudioNode;
+}) {
+  return (
+    <CymaticStudioPlugin
+      audioContext={audioContext}
+      sourceNode={masterBusNode}
+      trackLabel="Master · Glue & Limiter"
+      initialPresetId="jd-vocal-cymascope"
+      className="h-[620px] w-full"
+    />
+  );
+}
+
+Als Studio-285-Visuals een specifieke plugin-registratielaag of eigen Zustand-store gebruikt (bijvoorbeeld een vaste registerVisualPlugin(...)-interface), plak die interface gerust hieronder — dan pas ik de wrapper direct op jouw exacte repo-contract aan.
