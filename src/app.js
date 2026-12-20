@@ -2,26 +2,49 @@ const $=id=>document.getElementById(id), media=matchMedia('(prefers-reduced-moti
 const surface=$('scene'), r=createRenderer(surface);
 const cymCanvas=$('cymatic-gl'), cymGL=typeof createCymaticGLRenderer==='function'?createCymaticGLRenderer(cymCanvas):null;
 const cymAudio=typeof createCymaticAudioEngine==='function'?createCymaticAudioEngine():null;
+const nodeEngine=typeof createNodeEngine==='function'?createNodeEngine(catalog,groups):null;
+let nodeUI=null;
 const wPlanes=[['dual','Dual'],['xw','XW'],['zw','ZW'],['yw','YW']];
 const state={
  idx:0,group:0,query:'',mode:media.matches?'2d':'3d',paused:media.matches,compare:false,profile:'Vocal',
  time:0,yaw:.31,pitch:.375,zoom:1,wAngle:.42,probe:null,hoverX:null,orbit:false,impulse:0,impulseOrigin:{x:0,z:0},
  explode:false,scanner:false,wPlane:'dual',wSlice:-1,focusIdx:-1,hoverHit:null,activeHitId:null,values:null,
  cymPreset:'jd-vocal-cymascope',cymShape:'circle',cymMedium:'water',cymFourD:'hypersphere-slice',cymSource:'studio-feed',
- cymaticGLReady:false,syncBadge:null
+ cymaticGLReady:false,syncBadge:null,page:'studio'
 };
 const settings=catalog.map(s=>s.controls.map(p=>p.value));
 const fmt=(n,p)=>Number.isInteger(n)?n+p.unit:Number(n).toFixed(1)+p.unit;
-let raf=0,last=0,visible=true,isDirty=true,paintTick=0,pulseTimer=0,syncTimer=0;
+let raf=0,last=0,visible=true,isDirty=true,paintTick=0,pulseTimer=0,syncTimer=0,dspNodeSyncTick=0;
 const selected=()=>catalog[state.idx], value=()=>settings[state.idx];
 const uiButton=(name,cb)=>{const a=document.createElement('button');a.type='button';a.textContent=name;a.addEventListener('click',cb);return a;};
 function validatedIdx(i){return Number.isInteger(i)&&i>=0&&i<catalog.length;}
-function redraw(){isDirty=true;if(!raf&&visible&&!document.hidden)raf=requestAnimationFrame(loop);}
+function redraw(){isDirty=true;if(!raf&&visible&&!document.hidden&&state.page==='studio')raf=requestAnimationFrame(loop);}
+function setPage(nextPage){
+ const target=nextPage==='nodes'?'nodes':'studio';
+ if(state.page===target)return;
+ state.page=target;
+ document.body.dataset.page=target;
+ $('nav-studio')?.setAttribute('aria-pressed',String(target==='studio'));
+ $('nav-nodes')?.setAttribute('aria-pressed',String(target==='nodes'));
+ const nodePage=$('node-page');
+ if(nodePage)nodePage.hidden=target!=='nodes';
+ if(target==='nodes'){
+  if(raf){cancelAnimationFrame(raf);raf=0;}
+  last=0;
+  nodeUI?.onShow();
+ }else{
+  nodeUI?.onHide();
+  r.resize();
+  last=0;
+  redraw();
+ }
+}
 function fireImpulse(nx=0,nz=0){
  state.impulse=1;
  state.impulseOrigin={x:clamp(nx,-.9,.9),z:clamp(nz,-.9,.9)};
  const btn=$('fx-impulse');
  if(btn){btn.classList.add('pulse-lit');clearTimeout(pulseTimer);pulseTimer=setTimeout(()=>btn.classList.remove('pulse-lit'),260);}
+ nodeEngine?.fireSignalPulse(state.idx,'Booth Drop');
  last=0;
  redraw();
 }
@@ -45,13 +68,15 @@ function setCymStatus(msg){
  if(el)el.textContent=msg||'';
 }
 function loop(ms){
- raf=0;if(!visible||document.hidden){last=0;return;}
+ raf=0;if(!visible||document.hidden||state.page!=='studio'){last=0;return;}
  const since=(ms-(last||ms))/1000;last=ms;
  const dt=Math.min(.07,Math.max(.004,since));
  if(!state.paused){
   state.time+=dt;paintTick+=dt;
-  if(state.orbit&&state.mode==='4d')state.wAngle+=dt*.45;
-  if(state.orbit&&(state.mode==='3d'||state.mode==='4d'))state.yaw+=dt*.28;
+  if(state.orbit&&selected().model!=='cymatics'){
+   if(state.mode==='4d')state.wAngle+=dt*.45;
+   if(state.mode==='3d'||state.mode==='4d')state.yaw+=dt*.28;
+  }
  }else if(state.impulse>0||(state.syncBadge&&state.syncBadge.until>performance.now())){
   paintTick+=dt;
  }
@@ -90,6 +115,10 @@ function loop(ms){
   const slices=state.mode==='4d'?build4DSlices(s,vals,state.time,state.profile,state.compare,state.impulse):null;
   r.draw(s,f,state,slices);
   updateDeskVU(f);
+  if(nodeEngine&&ms-dspNodeSyncTick>420){
+   dspNodeSyncTick=ms;
+   nodeEngine.updateLiveDsp(state.idx,f,vals);
+  }
  }
  if(!state.paused||state.impulse>0||syncActive)raf=requestAnimationFrame(loop);
 }
@@ -162,6 +191,7 @@ function syncParam(pIdx,rawVal){
  setKnobVisual(pIdx,pct);
  if(out)out.value=fmt(next,p);
  triggerSyncBadge(pIdx,next);
+ nodeEngine?.syncKnob(state.idx,pIdx,next,p.label,fmt(next,p));
  readoutsUI();
  redraw();
 }
@@ -232,6 +262,7 @@ function controlsUI(){
    const next=Number(input.value);
    value()[i]=next;syncAll();out.value=fmt(next,p);input.setAttribute('aria-valuetext',out.value);
    triggerSyncBadge(i,next);
+   nodeEngine?.syncKnob(state.idx,i,next,p.label,out.value);
    readoutsUI();redraw();
   };
   head.append(label,out);
@@ -294,6 +325,7 @@ function selectIndex(i,refresh=true){
  const prevModel=selected()?.model;
  state.idx=i;state.probe=null;state.focusIdx=-1;state.wSlice=-1;state.hoverHit=null;state.activeHitId=null;state.syncBadge=null;surface.dataset.cursor='';
  const s=selected(),g=groups[s.group];
+ if(s.model==='cymatics'){state.orbit=false;orbitUI();}
  if(prevModel==='cymatics'&&s.model!=='cymatics'&&cymAudio){
   cymAudio.stop();
   state.cymSource='studio-feed';
@@ -302,6 +334,8 @@ function selectIndex(i,refresh=true){
  document.body.dataset.fx=s.model;
  document.documentElement.style.setProperty('--accent',g[1]);
  $('fx-index').textContent=String(s.index).padStart(2,'0')+' / '+catalog.length;$('fx-group').textContent=g[2];$('fx-name').textContent=s.name;$('fx-description').textContent=s.description;
+ nodeEngine?.setNodeStatus(i,'active',true);
+ nodeEngine?.selectNode(i,'studio booth');
  if(refresh)refreshBrowse();else{categoryUI();rackUI();}
  controlsUI();readoutsUI();legendUI();modeUI();
 }
@@ -374,12 +408,13 @@ $('reset').onclick=()=>{
  settings[state.idx]=selected().controls.map(p=>p.value);
  state.focusIdx=-1;state.wSlice=-1;state.syncBadge=null;
  if(selected().model==='cymatics'&&cymAudio&&cymAudio.getMode()==='test-synth')cymAudio.updateSynthHz(value()[4]||220);
+ nodeEngine?.syncResetSingle(state.idx);
  controlsUI();readoutsUI();dockUI();redraw();
 };
-$('profile').onchange=e=>{state.profile=e.target.value;redraw();};
+$('profile').onchange=e=>{state.profile=e.target.value;nodeEngine?.pushEvent('desk','TRACK',state.idx,'Booth input feed -> '+state.profile);redraw();};
 function pauseUI(){$('pause').setAttribute('aria-pressed',String(state.paused));$('pause').textContent=state.paused?'Run beat':'Freeze';}
 $('pause').onclick=()=>{state.paused=!state.paused;pauseUI();last=0;redraw();};
-$('compare').onclick=()=>{state.compare=!state.compare;$('compare').setAttribute('aria-pressed',String(state.compare));$('demo-label').textContent=state.compare?'RAW TAKE':state.cymSource==='vocal-mic'?'LIVE MIC':state.cymSource==='test-synth'?'TEST SYNTH':'STUDIO FEED';redraw();};
+$('compare').onclick=()=>{state.compare=!state.compare;$('compare').setAttribute('aria-pressed',String(state.compare));$('demo-label').textContent=state.compare?'RAW TAKE':state.cymSource==='vocal-mic'?'LIVE MIC':state.cymSource==='test-synth'?'TEST SYNTH':'STUDIO FEED';nodeEngine?.setNodeStatus(state.idx,state.compare?'bypassed':'active');redraw();};
 $('fx-impulse').onclick=()=>fireImpulse(0,0);
 $('fx-explode').onclick=()=>{state.explode=!state.explode;dockUI();redraw();};
 $('fx-scan').onclick=()=>{state.scanner=!state.scanner;dockUI();redraw();};
@@ -407,7 +442,10 @@ $('cam-angle').onclick=()=>{
  $('view-label').textContent=(state.mode==='4d'?'4D / ':'3D / ')+item[3];
  redraw();
 };
-$('cam-orbit').onclick=()=>{state.orbit=!state.orbit;if(state.orbit&&state.paused){state.paused=false;pauseUI();last=0;}orbitUI();redraw();};
+$('cam-orbit').onclick=()=>{
+ if(selected().model==='cymatics'){state.orbit=false;orbitUI();setCymStatus('Cymatic rotation locked steady.');redraw();return;}
+ state.orbit=!state.orbit;if(state.orbit&&state.paused){state.paused=false;pauseUI();last=0;}orbitUI();redraw();
+};
 $('cam-left').onclick=()=>{state.orbit=false;orbitUI();camera(-.15,0,1);};$('cam-right').onclick=()=>{state.orbit=false;orbitUI();camera(.15,0,1);};
 $('cam-in').onclick=()=>camera(0,0,1.10);$('cam-out').onclick=()=>camera(0,0,1/1.10);
 $('cam-reset').onclick=()=>{state.orbit=false;orbitUI();camPresetIdx=0;state.yaw=.31;state.pitch=.375;state.zoom=1;state.wAngle=.42;state.wSlice=-1;state.focusIdx=-1;dockUI();if(state.mode!=='2d')$('view-label').textContent=state.mode==='4d'?'4D / HYPER':'3D / BOOTH';redraw();};
@@ -549,7 +587,22 @@ if(deskEl){
  });
 }
 media.addEventListener?.('change',()=>{if(media.matches){state.paused=true;state.mode='2d';pauseUI();modeUI();}});
+$('nav-studio')?.addEventListener('click',()=>setPage('studio'));
+$('nav-nodes')?.addEventListener('click',()=>setPage('nodes'));
+if(nodeEngine&&typeof createNodeMatrixUI==='function'){
+ nodeUI=createNodeMatrixUI(nodeEngine,{
+  openInBooth:(idx)=>{
+   selectIndex(idx);
+   state.group=-1;state.query='';if($('find'))$('find').value='';
+   refreshBrowse();
+   setPage('studio');
+  },
+  fireBoothPulse:(idx)=>{
+   if(idx===state.idx)fireImpulse(0,0);
+  }
+ });
+}
 new ResizeObserver(()=>{r.resize();redraw();}).observe(surface);
 new IntersectionObserver(es=>{visible=es[0].isIntersecting;if(visible)redraw();else{if(raf)cancelAnimationFrame(raf);raf=0;last=0;}}).observe(surface);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){last=0;redraw();}else if(raf){cancelAnimationFrame(raf);raf=0;}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){last=0;if(state.page==='nodes')nodeUI?.onShow();else redraw();}else{if(raf){cancelAnimationFrame(raf);raf=0;}nodeUI?.onHide();}});
 pauseUI();selectIndex(0);

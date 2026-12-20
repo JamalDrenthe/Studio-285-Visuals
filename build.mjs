@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 const srcDir = join(process.cwd(), 'src');
 const base = readFileSync(join(srcDir, 'shell.html'), 'utf8');
-const scripts = ['catalog.js', 'scenes.js', 'cymatics.js', 'render.js', 'app.js']
+const scripts = ['catalog.js', 'scenes.js', 'cymatics.js', 'nodes.js', 'render.js', 'app.js']
   .map((name) => readFileSync(join(srcDir, name), 'utf8'))
   .join('\n');
 const style = readFileSync(join(srcDir, 'style.css'), 'utf8');

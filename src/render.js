@@ -1204,10 +1204,11 @@ function createRenderer(canvas){
     if(is4&&fdMode==='spacetime-tunnel'){
      for(let r=14;r>=1;r--){
       const frac=r/14, rad=cScale*(0.16+frac*1.12);
+      const waveAmp=0.14*Math.cos(t*1.6+frac*4+wVal*Math.PI)*(0.45+f.harmonicMix*0.55);
       const pts=[];
       for(let a0=0;a0<=72;a0++){
        const th=(a0/72)*tau;
-       const rip=1+0.14*Math.cos(Math.round(nM)*th+t*1.6+frac*4+wVal*Math.PI)*(0.4+f.harmonicMix*0.6);
+       const rip=1+waveAmp*Math.cos(Math.round(nM)*th);
        pts.push([cx+Math.cos(th)*rad*rip,cy+Math.sin(th)*rad*rip]);
       }
       path(pts,r%2?medInk:medAlt,1.2+(1-frac)*1.4,0.22+frac*0.58);
@@ -1217,10 +1218,11 @@ function createRenderer(canvas){
      for(let k0=0;k0<rings;k0++){
       const u=k0/(rings-1), ang=(u-0.5)*Math.PI;
       const zOff=Math.sin(ang)*0.72, rRing=Math.cos(ang)*0.82*(f.chamberZoom||1);
+      const timePulse=0.68+0.32*Math.cos(wVal*Math.PI+t*(0.9+u*.4));
       const pts=[];
       for(let j=0;j<=64;j++){
        const th=(j/64)*tau;
-       const mod=1+0.16*Math.cos(Math.round(nM)*th+wVal*Math.PI+t*(0.9+u*.5))*Math.cos(mM*ang);
+       const mod=1+0.16*Math.cos(Math.round(nM)*th)*Math.cos(mM*ang)*timePulse;
        const px=Math.cos(th)*rRing*mod, py=Math.sin(th)*rRing*mod;
        pts.push(is4?at4(px,py,zOff,lerp(-0.55,0.55,u)):at(px,py,zOff));
       }
@@ -1244,10 +1246,11 @@ function createRenderer(canvas){
       path(Array.from({length:73},(_,i)=>[cx+Math.cos(i/72*tau)*cScale,cy+Math.sin(i/72*tau)*cScale]),rgba(medInk,0.55),1.6,0.85);
       for(let ringIdx=1;ringIdx<=6;ringIdx++){
        const r0=(ringIdx/6)*cScale*0.94;
+       const breath=0.62+0.38*Math.cos(t*1.2+ringIdx*0.55);
        const pts=[];
        for(let i=0;i<=80;i++){
         const th=(i/80)*tau;
-        const disp=Math.cos(Math.round(nM)*th+t*1.2)*Math.sin(mM*ringIdx*0.85+wVal*2)*cScale*0.09*(0.4+f.rms*0.8);
+        const disp=Math.cos(Math.round(nM)*th)*Math.sin(mM*ringIdx*0.85+wVal*2)*breath*cScale*0.09*(0.4+f.rms*0.8);
         pts.push([cx+Math.cos(th)*(r0+disp),cy+Math.sin(th)*(r0+disp)]);
        }
        laserPath(pts,ringIdx%2?medInk:medAlt,1.2+sharp*1.2,0.72);

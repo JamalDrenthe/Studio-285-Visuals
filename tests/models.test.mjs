@@ -8,12 +8,16 @@ const root = process.cwd();
 const src = join(root, 'src');
 
 function loadDspContext() {
-  const code = ['catalog.js', 'scenes.js']
+  const code = ['catalog.js', 'scenes.js', 'nodes.js']
     .map((x) => readFileSync(join(src, x), 'utf8'))
     .join('\n');
   const ctx = {};
   vm.runInNewContext(
-    code + '\nthis.catalog = catalog; this.frame = frame; this.build4DSlices = build4DSlices; this.dspMeta = dspMeta;',
+    code +
+      '\nthis.groups = groups; this.catalog = catalog; this.frame = frame; this.build4DSlices = build4DSlices; this.dspMeta = dspMeta;' +
+      '\nthis.createSignal = createSignal; this.createComputed = createComputed; this.createEffect = createEffect;' +
+      '\nthis.buildAgentRegistry = buildAgentRegistry; this.buildDefaultEdges = buildDefaultEdges; this.filterAgentNodes = filterAgentNodes;' +
+      '\nthis.buildTopologyLayout = buildTopologyLayout; this.createNodeEngine = createNodeEngine;',
     ctx
   );
   return ctx;
@@ -185,7 +189,72 @@ test('acoustic impulse triggers realistic transient surges across DSP models', (
   assert.ok(specHit.arr[0].fn(0.35) > specCalm.arr[0].fn(0.35));
 });
 
-test('built index.html contains synced title, meta tags, Cymatic WebGL2 canvas, 2D/3D/4D modes, and interactive dock', () => {
+test('reactive Signals engine maps all 63 effects to agents with valid 3-mode topologies and live sync', () => {
+  const {
+    createSignal,
+    createComputed,
+    createEffect,
+    buildTopologyLayout,
+    createNodeEngine,
+    groups
+  } = loadDspContext();
+
+  // Pure Signal / Computed / Effect propagation
+  const count = createSignal(2);
+  const doubled = createComputed(() => count() * 2);
+  let seen = 0;
+  const stop = createEffect(() => {
+    seen = doubled();
+  });
+  assert.equal(seen, 4);
+  count.set(7);
+  assert.equal(doubled(), 14);
+  assert.equal(seen, 14);
+  stop();
+
+  const engine = createNodeEngine();
+  assert.equal(engine.agents().length, 63);
+  assert.ok(engine.edges().length >= 60);
+
+  // Search filtering finds Cymatic Engine & Legacy Vocal Rack accurately
+  engine.setSearch('cymatic');
+  assert.equal(engine.filteredAgents().length, 1);
+  assert.equal(engine.filteredAgents()[0].model, 'cymatics');
+  engine.setSearch('');
+  assert.equal(engine.filteredAgents().length, 63);
+
+  // All 3 topology modes produce 63 finite node coordinates
+  for (const mode of ['flow', 'radial', 'mesh']) {
+    const layout = buildTopologyLayout(mode, engine.agents(), engine.edges(), groups);
+    assert.equal(layout.nodes.length, 63);
+    for (const nd of layout.nodes) {
+      assert.ok(Number.isFinite(nd.x) && Number.isFinite(nd.y) && Number.isFinite(nd.r));
+    }
+    if (mode === 'radial') {
+      assert.equal(layout.hubs.length, 8); // 1 core + 7 groups
+    }
+  }
+
+  // Bypass / Solo / Desk knob sync propagate via reactive summary & stream events
+  const cymIdx = engine.agents().find((a) => a.model === 'cymatics').index;
+  engine.selectNode(cymIdx, 'unit test');
+  assert.equal(engine.selectedAgent().model, 'cymatics');
+  engine.toggleBypass(cymIdx);
+  assert.equal(engine.selectedAgent().status, 'bypassed');
+  assert.ok(engine.telemetrySummary().bypassed >= 1);
+
+  engine.toggleBypass(cymIdx);
+  engine.syncKnob(cymIdx, 0, 88, 'Resonance Q', '88%');
+  assert.equal(engine.selectedAgent().values[0], 88);
+  assert.ok(engine.events().some((e) => e.category === 'desk' && e.message.includes('88%')));
+
+  engine.soloNode(cymIdx);
+  assert.equal(engine.selectedAgent().status, 'active');
+  engine.activateAllNodes();
+  assert.equal(engine.telemetrySummary().active, 63);
+});
+
+test('built index.html contains synced title, meta tags, Cymatic WebGL2 canvas, 2D/3D/4D modes, and Node Matrix page', () => {
   const html = readFileSync(join(root, 'index.html'), 'utf8');
   assert.ok(html.includes('<title>JD Studio 285 · Visual Plug-in Suite</title>'));
   assert.ok(html.includes('property="og:title"'));
@@ -197,6 +266,11 @@ test('built index.html contains synced title, meta tags, Cymatic WebGL2 canvas, 
   assert.ok(html.includes('id="fx-scan"'));
   assert.ok(html.includes('id="fx-plane"'));
   assert.ok(html.includes('id="fx-wslice"'));
+  assert.ok(html.includes('id="nav-nodes"'));
+  assert.ok(html.includes('id="node-page"'));
+  assert.ok(html.includes('id="node-canvas"'));
+  assert.ok(html.includes('id="node-search"'));
+  assert.ok(html.includes('createNodeEngine'));
   assert.ok(html.includes('hitTest'));
   assert.ok(html.includes('render4D'));
   assert.ok(!html.includes('/* STYLES */'));
