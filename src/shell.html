@@ -5,16 +5,32 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#080c17">
 <title>JD Studio 285 · Visual Plug-in Suite</title>
-<meta name="description" content="Interactive 2D, 3D and 4D studio visual preview for 63 urban audio fx and Cymatic Engine on one clean 3D desk.">
-<meta property="og:title" content="JD Studio 285 · Visual Plug-in Suite">
-<meta property="og:description" content="Interactive 2D, 3D and 4D studio visual preview for 63 urban audio fx and Cymatic Engine on one clean 3D desk.">
+<meta name="description" content="Explore 63 effects and the Audio Node Matrix in an interactive 2D, 3D and 4D studio.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="JD Studio 285 Visuals">
+<meta property="og:title" content="JD Studio 285 Visuals">
+<meta property="og:description" content="Explore 63 effects and the Audio Node Matrix in an interactive 2D, 3D and 4D studio.">
+<meta property="og:image" content="./assets/brand/og-image.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="JD mark on the Studio 285 dark background">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="JD Studio 285 Visuals">
+<meta name="twitter:description" content="63 interactive effects in the Studio Booth and Audio Node Matrix.">
+<meta name="twitter:image" content="./assets/brand/og-image.png">
+<meta name="twitter:image:alt" content="JD mark on the Studio 285 dark background">
+<link rel="icon" href="./assets/brand/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="./assets/brand/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./assets/brand/apple-touch-icon.png">
+<link rel="manifest" href="./assets/brand/site.webmanifest">
 <style>/* STYLES */</style>
 </head>
 <body data-page="studio">
-<a href="#workbench" class="skip">Jump to booth</a>
+<a href="#workbench" class="skip">Skip to workspace</a>
 <div class="page">
 <header class="mast glass">
- <div class="brand"><div class="stamp" aria-hidden="true">JD</div><div><div class="eyebrow">STUDIO 285 / SOUND LAB</div><strong>Visual Studio Suite</strong></div></div>
+ <div class="brand"><img class="brand-mark" src="./assets/brand/jdlogo-dark-transparent.png" width="256" height="162" alt=""><div><div class="eyebrow">STUDIO 285 / SOUND LAB</div><strong>Visual Studio Suite</strong></div></div>
  <nav class="page-nav" aria-label="Workspace pages">
   <button id="nav-studio" type="button" data-nav="studio" aria-pressed="true">Studio Booth</button>
   <button id="nav-nodes" type="button" data-nav="nodes" aria-pressed="false">Node Matrix · 63</button>
@@ -30,7 +46,7 @@
 <nav id="categories" aria-label="Categories"></nav>
 <div class="layout">
  <aside aria-label="FX Vault" class="rack glass">
-  <div class="rack-head"><h2>FX Vault</h2><span id="results"></span></div>
+  <div class="rack-head"><h2>FX Vault</h2><span id="results" role="status"></span></div>
   <label class="sr" for="find">Search the FX Vault</label><input id="find" type="search" placeholder="Search fx or sauce…" autocomplete="off">
   <div id="rack-items" class="rack-items"></div>
   <div class="compact-picker"><label class="sr" for="picker">Pick an fx</label><select id="picker"></select></div>
@@ -47,6 +63,8 @@
     <div class="stage-meta"><span id="view-label">3D / BOOTH</span><span id="demo-label">STUDIO FEED</span></div>
     <canvas id="cymatic-gl" class="cymatic-gl" aria-hidden="true"></canvas>
     <canvas id="scene" tabindex="0" role="img" aria-label="Interactive visualizer" aria-describedby="help fx-description"></canvas>
+   </div>
+   <div class="stage-tools">
     <div class="stage-dock" id="stage-dock" aria-label="Interactive 3D and 4D triggers" role="group">
      <button id="fx-impulse" type="button" title="Fire a beat drop through the fx (Space)">Drop</button>
      <button id="fx-explode" type="button" class="only-spatial" aria-pressed="false" title="Split 3D and 4D layers apart (E)">Split</button>
@@ -127,7 +145,7 @@
 </div>
 </div>
 
-<section id="node-page" class="node-page" aria-labelledby="node-headline" hidden>
+<section id="node-page" class="node-page" role="main" tabindex="-1" aria-labelledby="node-headline" hidden>
  <div class="node-header glass">
   <div>
    <p class="eyebrow">SIGNAL ARCHITECTURE / INTERNAL AGENT BUS</p>
@@ -167,13 +185,13 @@
      <button type="button" id="node-arm-all">Arm All</button>
      <button type="button" id="node-zoom-out" aria-label="Zoom out graph">−</button>
      <button type="button" id="node-zoom-in" aria-label="Zoom in graph">+</button>
-     <button type="button" id="node-fit" aria-label="Fit graph">Fit</button>
+     <button type="button" id="node-fit" aria-label="Fit graph" aria-pressed="true">Fit</button>
     </div>
    </div>
    <div class="node-canvas-wrap">
     <canvas id="node-canvas" data-testid="node-canvas" tabindex="0" role="img" aria-label="Interactive 63-agent signal routing topology graph"></canvas>
-    <div class="node-canvas-hint">Click node to inspect · Double-click node to open in 3D Booth · Drag to pan · Scroll to zoom</div>
    </div>
+   <div class="node-canvas-hint">Click node to inspect · Double-click node to open in 3D Booth · Drag to pan · Focus the graph to zoom with the wheel</div>
   </section>
 
   <aside class="node-right" aria-label="Selected Agent Inspector and Live Signal Stream">
@@ -197,7 +215,7 @@
  </div>
 </section>
 
-<footer><span>JD STUDIO 285</span><span>STUDIO BOOTH / 63 FX AGENTS / NODE MATRIX</span></footer>
+<footer><span class="footer-brand"><img class="brand-mark" src="./assets/brand/jdlogo-dark-transparent.png" width="256" height="162" alt=""> JD STUDIO 285</span><span>STUDIO BOOTH / 63 FX AGENTS / NODE MATRIX</span></footer>
 </div>
 <script>/* APPLICATION */</script>
 </body></html>

@@ -595,9 +595,11 @@ function createNodeMatrixUI(engine, hooks = {}) {
   if (!canvas || !listEl) return { refreshNow() {}, destroy() {} };
 
   const ctx = canvas.getContext('2d');
-  let camX = 0, camY = 0, camZoom = 0.62, hoverNode = -1, raf = 0, timerId = 0, tick = 0, lastMs = 0, hasFitted = false;
+  let camX = 0, camY = 0, camZoom = 0.62, hoverNode = -1, raf = 0, timerId = 0, tick = 0, lastMs = 0, autoFit = true;
   let cachedMode = '', cachedLayout = null;
   let drag = null;
+  const fitButton = document.getElementById('node-fit');
+  const minZoom = 0.14;
   const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function isPageVisible() {
@@ -613,8 +615,13 @@ function createNodeMatrixUI(engine, hooks = {}) {
     return cachedLayout;
   }
 
+  function setAutoFit(enabled) {
+    autoFit = enabled;
+    fitButton?.setAttribute('aria-pressed', String(enabled));
+  }
+
   function fitView(forceMode = engine.topologyMode()) {
-    const layout = buildTopologyLayout(forceMode, engine.agents.peek(), engine.edges.peek(), groups);
+    const layout = forceMode === cachedMode && cachedLayout ? cachedLayout : buildTopologyLayout(forceMode, engine.agents.peek(), engine.edges.peek(), groups);
     cachedMode = forceMode;
     cachedLayout = layout;
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
@@ -636,7 +643,7 @@ function createNodeMatrixUI(engine, hooks = {}) {
     const vh = rc.height > 120 ? rc.height : 580;
     const spanW = Math.max(200, maxX - minX);
     const spanH = Math.max(200, maxY - minY);
-    camZoom = Math.max(0.36, Math.min(1.05, Math.min((vw - 36) / spanW, (vh - 44) / spanH)));
+    camZoom = Math.max(minZoom, Math.min(1.05, Math.min((vw - 36) / spanW, (vh - 44) / spanH)));
   }
   fitView('flow');
 
@@ -1284,6 +1291,7 @@ function createNodeMatrixUI(engine, hooks = {}) {
     b.addEventListener('click', () => {
       const m = b.dataset.topo;
       engine.setTopologyMode(m);
+      setAutoFit(true);
       fitView(m);
       renderCanvas();
     })
@@ -1293,14 +1301,17 @@ function createNodeMatrixUI(engine, hooks = {}) {
   );
 
   document.getElementById('node-zoom-in')?.addEventListener('click', () => {
+    setAutoFit(false);
     camZoom = Math.min(2.2, camZoom * 1.18);
     renderCanvas();
   });
   document.getElementById('node-zoom-out')?.addEventListener('click', () => {
-    camZoom = Math.max(0.32, camZoom / 1.18);
+    setAutoFit(false);
+    camZoom = Math.max(minZoom, camZoom / 1.18);
     renderCanvas();
   });
-  document.getElementById('node-fit')?.addEventListener('click', () => {
+  fitButton?.addEventListener('click', () => {
+    setAutoFit(true);
     fitView(engine.topologyMode());
     renderCanvas();
   });
@@ -1336,6 +1347,7 @@ function createNodeMatrixUI(engine, hooks = {}) {
       const dist = Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy);
       if (dist > 5) drag.moved = true;
       if (drag.moved) {
+        setAutoFit(false);
         camX = drag.startCamX - (e.clientX - drag.sx) / camZoom;
         camY = drag.startCamY - (e.clientY - drag.sy) / camZoom;
         renderCanvas();
@@ -1372,9 +1384,11 @@ function createNodeMatrixUI(engine, hooks = {}) {
   canvas.addEventListener(
     'wheel',
     (e) => {
+      if (document.activeElement !== canvas || e.ctrlKey || e.metaKey) return;
       e.preventDefault();
       const factor = e.deltaY < 0 ? 1.1 : 1 / 1.1;
-      camZoom = Math.max(0.32, Math.min(2.2, camZoom * factor));
+      setAutoFit(false);
+      camZoom = Math.max(minZoom, Math.min(2.2, camZoom * factor));
       renderCanvas();
     },
     { passive: false }
@@ -1390,17 +1404,16 @@ function createNodeMatrixUI(engine, hooks = {}) {
   ];
 
   const ro = new ResizeObserver(() => {
-    if (isPageVisible()) renderCanvas();
+    if (!isPageVisible()) return;
+    if (autoFit) fitView();
+    renderCanvas();
   });
   ro.observe(canvas);
 
   return {
     onShow() {
       resizeCanvas();
-      if (!hasFitted) {
-        hasFitted = true;
-        fitView(engine.topologyMode());
-      }
+      if (autoFit) fitView();
       renderCanvas();
       startLoop();
     },
