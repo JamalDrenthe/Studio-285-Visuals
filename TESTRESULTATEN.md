@@ -1,4 +1,5 @@
 # Testresultaten
+Dit verslag hoort bij de eerste versie (62 ontwerpen). Zie [de actuele QA](docs/visuals-qa.md) voor de Studio Booth en Node Matrix.
 
 - De catalogus bevat 62 verschillende ontwerpen, verdeeld over 7 categorieën (10 / 10 / 15 / 8 / 8 / 10 / 1), elk met drie regelaars.
 - 1.116 modelsituaties met de drie demosignalen, beide vergelijkingsstanden en uiterste waarden. Alle geteste geometrie was eindig. Alle 62 standaardbeelden hadden verschillende datavormen; bij elk ontwerp is ook verandering door ten minste één regelaar vastgesteld.
